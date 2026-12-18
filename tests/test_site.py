@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -28,6 +29,8 @@ class SiteTest(unittest.TestCase):
         for name in self.assets:
             self.write(name, "demo")
         self.write("styles.css", "@font-face { src: url('./fonts/test.woff2') }")
+        self.html = '<link href="./styles.css" /><script src="./app.js" defer></script>'
+        self.write("index.html", self.html)
 
     def write(self, name, text):
         path = self.root / name
@@ -70,5 +73,26 @@ class SiteTest(unittest.TestCase):
 
     def test_bloquea_restos_de_otras_publicaciones(self):
         self.write("_site/data/antiguo.json", "{}")
+        with self.assertRaises(ValueError):
+            self.build()
+
+    def published(self):
+        self.build()
+        html = (self.root / "_site/index.html").read_text(encoding="utf-8")
+        return re.findall(r'"\./(styles\.css|app\.js)\?v=([0-9a-f]{12})"', html)
+
+    def test_la_version_cambia_solo_con_el_contenido(self):
+        before = self.published()
+        self.assertEqual([name for name, _ in before], ["styles.css", "app.js"])
+        self.assertEqual(self.published(), before)
+        self.write("app.js", "cambio")
+        after = self.published()
+        self.assertEqual(after[0], before[0])
+        self.assertNotEqual(after[1], before[1])
+        # El original sigue sin versión: se abre también con doble clic.
+        self.assertEqual((self.root / "index.html").read_text(encoding="utf-8"), self.html)
+
+    def test_falla_si_no_puede_versionar(self):
+        self.write("index.html", self.html.replace("./app.js", "app.js"))
         with self.assertRaises(ValueError):
             self.build()
