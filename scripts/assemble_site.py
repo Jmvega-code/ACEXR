@@ -1,5 +1,6 @@
 """Prepara _site para Pages. Solo copia recursos incluidos en el panel público."""
 
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -56,12 +57,29 @@ def manifest(root):
     return files
 
 
+def versioned_index(root):
+    """Añade a app.js y styles.css una huella de su contenido.
+
+    Pages deja cachear 10 minutos. Sin la huella, el navegador puede mezclar el
+    HTML nuevo con código o estilos antiguos justo después de publicar.
+    """
+    html = (root / "index.html").read_bytes().decode("utf-8")
+    for attr, name in (("href", "styles.css"), ("src", "app.js")):
+        ref = f'{attr}="./{name}"'
+        if html.count(ref) != 1:
+            raise ValueError(f"index.html debe enlazar {name} una sola vez como {ref}.")
+        digest = hashlib.sha256((root / name).read_bytes()).hexdigest()[:12]
+        html = html.replace(ref, f'{attr}="./{name}?v={digest}"')
+    return html.encode("utf-8")
+
+
 def assemble(root=ROOT):
     target = root / "_site"
     for folder in (root / "data", root / "images", root / "fonts", target):
         if folder.is_symlink():
             raise ValueError("No se publican enlaces simbólicos.")
     files = manifest(root)
+    index = versioned_index(root)
     # Una ejecución local previa nunca debe añadir ficheros extra al artefacto.
     for path in target.rglob("*"):
         rel = path.relative_to(target).as_posix()
@@ -72,7 +90,10 @@ def assemble(root=ROOT):
         if src.is_symlink() or not src.is_file() or (rel != ".nojekyll" and not src.stat().st_size):
             raise ValueError(f"Recurso inválido o vacío: {rel}")
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
+        if rel == "index.html":
+            dst.write_bytes(index)
+        else:
+            shutil.copyfile(src, dst)
     return len(files)
 
 
