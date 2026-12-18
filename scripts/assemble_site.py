@@ -8,6 +8,7 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 PAYLOAD = "data/acexr_daily.json"
+ARC = {"arc/index.html", "arc/datos.js", "arc/manifest.webmanifest", "arc/icono-180.png", "arc/icono-512.png"}
 PUBLIC_KEYS = {
     "updated_at", "latest_date", "days", "stages", "stage_maps", "stage_types_loaded", "photos",
 }
@@ -57,6 +58,33 @@ def manifest(root):
     return files
 
 
+def arc_files(root):
+    """Arc, la app de entrenos. Juan decidió publicar su historial el 2026-12-18.
+
+    Solo salen los campos previstos: ni pulso, ni notas, ni motivos de los descansos.
+    """
+    if not (root / "arc").exists():
+        return set()
+    from actualizar_arc import CAMPOS, leer
+
+    datos = leer(root / "arc/datos.js")
+    if set(datos) != set(CAMPOS):
+        raise ValueError("arc/datos.js no tiene los apartados previstos.")
+    for name, fields in CAMPOS.items():
+        if any(set(row) - fields for row in datos[name]):
+            raise ValueError(f"arc/datos.js lleva campos no previstos en {name}.")
+    return set(ARC)
+
+
+def versioned_arc(root):
+    html = (root / "arc/index.html").read_bytes().decode("utf-8")
+    ref = 'src="./datos.js"'
+    if html.count(ref) != 1:
+        raise ValueError("arc/index.html debe enlazar datos.js una sola vez.")
+    digest = hashlib.sha256((root / "arc/datos.js").read_bytes()).hexdigest()[:12]
+    return html.replace(ref, f'src="./datos.js?v={digest}"').encode("utf-8")
+
+
 def versioned_index(root):
     """Añade a app.js y styles.css una huella de su contenido.
 
@@ -75,15 +103,15 @@ def versioned_index(root):
 
 def assemble(root=ROOT):
     target = root / "_site"
-    for folder in (root / "data", root / "images", root / "fonts", root / "icons", target):
+    for folder in (root / "data", root / "images", root / "fonts", root / "icons", root / "arc", target):
         if folder.is_symlink():
             raise ValueError("No se publican enlaces simbólicos.")
-    files = manifest(root)
+    files = manifest(root) | arc_files(root)
     index = versioned_index(root)
     # Una ejecución local previa nunca debe añadir ficheros extra al artefacto.
     for path in target.rglob("*"):
         rel = path.relative_to(target).as_posix()
-        if path.is_symlink() or rel not in ({"data", "images", "fonts", "icons"} if path.is_dir() else files):
+        if path.is_symlink() or rel not in ({"data", "images", "fonts", "icons", "arc"} if path.is_dir() else files):
             raise ValueError("Hay archivos ajenos al sitio. Utiliza un directorio _site limpio.")
     for rel in sorted(files):
         src, dst = root / rel, target / rel
@@ -92,6 +120,8 @@ def assemble(root=ROOT):
         dst.parent.mkdir(parents=True, exist_ok=True)
         if rel == "index.html":
             dst.write_bytes(index)
+        elif rel == "arc/index.html":
+            dst.write_bytes(versioned_arc(root))
         else:
             shutil.copyfile(src, dst)
     return len(files)

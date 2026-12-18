@@ -398,3 +398,7 @@ Tests: `python3 -m unittest discover tests`.
 Las fotos no pasan por el builder: un stage nuevo necesita su entrada en `stage-metadata.json` y el archivo en `images/` con el mismo basename.
 
 No hay secretos, ni `.env`, ni credenciales del portal en este repositorio.
+
+## Arc
+
+`arc/` es la app de entrenos, en <https://jmvega-code.github.io/ACEXR/arc/>. No se edita a mano: `index.html` se crea en su propio repo y `datos.js` lo actualiza `scripts/actualizar_arc.py`.
