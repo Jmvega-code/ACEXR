@@ -28,7 +28,8 @@ DEF_OUT = SHARED + "/obsidian-arc/acexr_daily.json"
 DAYS_WINDOW = 90
 TREND_WINDOW = 30
 MAX_STAGES = 15
-MAX_BYTES = 55000
+# Línea base del histórico (resumen por stage) para cuando no hay CSV.
+DEF_BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "history-baseline.json")
 SESSIONS = {"heavy_squat", "light_bench_run", "heavy_pull", "run", "heavy_bench", "light_legs_run", "rest", "skipped"}
 
 
@@ -86,6 +87,55 @@ def read_types(path):
     stages = data.get("stages", data) if isinstance(data, dict) else {}
     out = {str(k): v for k, v in stages.items() if not str(k).startswith("_") and v in ("speed", "precision")}
     return out, True
+
+
+def row_name(r):
+    """(nombre, es_total). El portal deja Stage vacío en los totales de match
+    (p. ej. Steel Challenge): ahí el nombre es la serie."""
+    ch = str(r.get("challenge") or "").strip()
+    if ch:
+        return ch, False
+    return str(r.get("series") or "").strip(), True
+
+
+def read_baseline(path):
+    if not path or not os.path.exists(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            stages = json.load(fh).get("stages", {})
+    except (OSError, json.JSONDecodeError, AttributeError) as e:
+        warn("history-baseline ilegible: %s" % e)
+        return {}
+    return {str(k).strip(): v for k, v in stages.items() if isinstance(v, dict)}
+
+
+def mark_pbs(raw, csv_rows, baseline):
+    """Índices de raw que son PB. Respeta la marca de Calibre y añade las que
+    falten, solo si se conoce con seguridad el mejor resultado anterior."""
+    first = {}
+    for r in raw:
+        ch, d = row_name(r)[0], valid_date(r.get("date"))
+        if ch and d:
+            first[ch] = min(d, first.get(ch, d))
+    best = {ch: b["best_ace"] for ch, b in baseline.items() if num(b.get("best_ace")) is not None}
+    from_csv = {}
+    for c in csv_rows:
+        if c["date"] and c["stage"] in first and c["date"] < first[c["stage"]]:
+            from_csv[c["stage"]] = max(c["ace"], from_csv.get(c["stage"], c["ace"]))
+    best.update(from_csv)
+    out = set()
+    order = sorted(range(len(raw)), key=lambda i: (str(raw[i].get("date") or ""), norm_scored_at(raw[i].get("scored_at")), i))
+    for i in order:
+        r = raw[i]
+        ch, ace = row_name(r)[0], num(r.get("value"))
+        if not ch or ch.lower() == "none" or ace is None:
+            continue
+        flagged = r.get("pb") is True
+        if flagged or (ch in best and ace > best[ch] + 0.005):
+            out.add(i)
+            best[ch] = max(ace, best.get(ch, ace))
+    return out
 
 
 def stage_type(types, name):
@@ -155,7 +205,7 @@ def read_history_csv(paths):
     return out
 
 
-def build_history(raw, csv_rows):
+def build_history(raw, csv_rows, baseline=None):
     """Intentos historicos por stage, sin contar dos veces el mismo intento.
     Base: daily-results.jsonl. De los CSV solo se anaden los intentos cuya clave
     (scored_at al minuto + stage + ace_score) no este ya cubierta, contando
@@ -164,7 +214,7 @@ def build_history(raw, csv_rows):
     hist = {}
     base = {}
     for r in raw:
-        ch = str(r.get("challenge") or "").strip()
+        ch = row_name(r)[0]
         ace = num(r.get("value"))
         d = valid_date(r.get("date"))
         if not ch or ch.lower() == "none" or ace is None or not d:
@@ -185,15 +235,21 @@ def build_history(raw, csv_rows):
         n_new = len(lst) - base.get(k, 0)
         for c in lst[:max(0, n_new)]:
             hist.setdefault(c["stage"], []).append({"ace": c["ace"], "date": c["date"]})
-    return hist
+    # "known": el histórico anterior al registro está cubierto (CSV o línea base).
+    in_csv = {c["stage"] for c in csv_rows}
+    out = {}
+    for ch, rows in hist.items():
+        base_row = {} if ch in in_csv else (baseline or {}).get(ch, {})
+        out[ch] = {"rows": rows, "base": base_row, "known": ch in in_csv or bool(base_row)}
+    return out
 
 
-def level_vs_pb(pb, pct, prior):
+def level_vs_pb(pb, pct, prior, known=True):
     """Nivel personal vs el PB de Juan (no es un rango oficial de AceXR)."""
     if pct is None:
         return None
     if prior == 0:
-        return "Referencia inicial"
+        return "Referencia inicial" if known else "Histórico incompleto"
     if pb or pct >= 98:
         return "Pico (≥98% PB)"
     if pct >= 90:
@@ -203,12 +259,16 @@ def level_vs_pb(pb, pct, prior):
     return "Base (<80% PB)"
 
 
-def stage_stats(d, item, today_rows, hist_rows):
+def stage_stats(d, item, today_rows, hist):
     aces_today = [x["ace"] for x in today_rows]
     times_today = [x["time_s"] for x in today_rows if x["time_s"] is not None]
+    hist_rows, base = hist["rows"], hist["base"]
     h_aces = [x["ace"] for x in hist_rows]
-    prior = sum(1 for x in hist_rows if x["date"] and x["date"] < d)
-    hist_best = max(h_aces) if h_aces else None
+    base_n = int(num(base.get("attempts")) or 0)
+    n_hist = len(h_aces) + base_n
+    prior = base_n + sum(1 for x in hist_rows if x["date"] and x["date"] < d)
+    bests = h_aces + [v for v in [num(base.get("best_ace"))] if v is not None]
+    hist_best = max(bests) if bests else None
     best_today = item.get("ace_score")
     pct = None
     if hist_best is not None and hist_best > 0 and best_today is not None:
@@ -217,11 +277,11 @@ def stage_stats(d, item, today_rows, hist_rows):
         "avg_ace_score": r2(sum(aces_today) / len(aces_today)) if aces_today else None,
         "avg_time_s": r2(sum(times_today) / len(times_today)) if times_today else None,
         "hist_best_ace": r2(hist_best),
-        "hist_avg_ace": r2(sum(h_aces) / len(h_aces)) if h_aces else None,
-        "hist_attempts": len(h_aces),
+        "hist_avg_ace": r2((sum(h_aces) + (num(base.get("sum_ace")) or 0)) / n_hist) if n_hist else None,
+        "hist_attempts": n_hist,
         "hist_prior_attempts": prior,
         "pct_of_pb": pct,
-        "level_vs_pb": level_vs_pb(bool(item.get("pb")), pct, prior),
+        "level_vs_pb": level_vs_pb(bool(item.get("pb")), pct, prior, hist["known"]),
     }
 
 
@@ -292,20 +352,23 @@ def read_stage_maps(path):
     return out
 
 
-def build(results_path, status_path, types_path, weekly_dir, today=None, history_paths=None, images_path=None, metadata_path=None, maps_path=None):
+def build(results_path, status_path, types_path, weekly_dir, today=None, history_paths=None, images_path=None, metadata_path=None, maps_path=None, baseline_path=None, max_bytes=0):
     types, types_loaded = read_types(types_path)
     images = read_stage_images(DEF_IMAGES if images_path is None else images_path)
     metadata = read_stage_metadata(DEF_METADATA if metadata_path is None else metadata_path)
     maps = read_stage_maps(DEF_MAPS if maps_path is None else maps_path)
     raw = read_jsonl(results_path)
-    status_rows = read_jsonl(status_path)
-    history = build_history(raw, read_history_csv(DEF_HISTORY if history_paths is None else history_paths))
+    status_rows = read_jsonl(status_path) if status_path else []
+    csv_rows = read_history_csv(DEF_HISTORY if history_paths is None else history_paths)
+    baseline = read_baseline(DEF_BASELINE if baseline_path is None else baseline_path)
+    history = build_history(raw, csv_rows, baseline)
+    pb_rows = mark_pbs(raw, csv_rows, baseline)
 
     # Intentos del dia por (dia, stage), del jsonl.
     day_attempts = {}
     for r in raw:
         d = valid_date(r.get("date"))
-        ch = str(r.get("challenge") or "").strip()
+        ch = row_name(r)[0]
         ace = num(r.get("value"))
         if not d or not ch or ch.lower() == "none" or ace is None:
             continue
@@ -315,9 +378,9 @@ def build(results_path, status_path, types_path, weekly_dir, today=None, history
     # Mejor intento por (dia, stage) por Ace Score.
     best = {}
     played_days = set()
-    for r in raw:
+    for i, r in enumerate(raw):
         d = valid_date(r.get("date"))
-        ch = str(r.get("challenge") or "").strip()
+        ch, is_total = row_name(r)
         if not d:
             continue
         if not ch or ch.lower() == "none":
@@ -331,12 +394,12 @@ def build(results_path, status_path, types_path, weekly_dir, today=None, history
         cur = best.get(key)
         att_total = num(r.get("attempts"))
         if cur is None:
-            cur = {"n": 0, "attempts_max": 0, "pb_any": False, "dci": False, "row": None}
+            cur = {"n": 0, "attempts_max": 0, "pb_any": False, "dci": False, "row": None, "total": is_total}
             best[key] = cur
         cur["n"] += 1
         if att_total:
             cur["attempts_max"] = max(cur["attempts_max"], int(att_total))
-        cur["pb_any"] = cur["pb_any"] or bool(r.get("pb") is True)
+        cur["pb_any"] = cur["pb_any"] or i in pb_rows
         cur["dci"] = cur["dci"] or bool(r.get("daily_challenge_identified") is True)
         if cur["row"] is None or ace > num(cur["row"].get("value")):
             cur["row"] = r
@@ -366,19 +429,21 @@ def build(results_path, status_path, types_path, weekly_dir, today=None, history
         row = cur["row"]
         item = {
             "challenge": ch,
-            "series": str(row.get("series") or ""),
+            "series": "" if cur["total"] else str(row.get("series") or ""),
+            "match_total": cur["total"],
             "ace_score": r2(num(row.get("value"))),
             "hit_factor": r2(num(row.get("hit_factor")), 3),
             "time_s": r2(num(row.get("time_s"))),
             "points": int(num(row.get("points")) or 0),
             "shots": int(num(row.get("shots")) or 0),
-            "attempts": max(cur["n"], cur["attempts_max"]),
+            # El portal agrupa todos los totales sin Stage: ahi "attempts" mezcla series.
+            "attempts": cur["n"] if cur["total"] else max(cur["n"], cur["attempts_max"]),
             "pb": cur["pb_any"],
             "type": stage_type(types, ch),
             "daily_challenge_identified": cur["dci"],
         }
         rows_day = day_attempts.get((d, ch), [])
-        item.update(stage_stats(d, item, rows_day, history.get(ch, [])))
+        item.update(stage_stats(d, item, rows_day, history[ch]))
         # Intentos reales del dia en orden cronologico (por numero de intento), max 30.
         ordered = sorted(rows_day, key=lambda x: (x["attempt"] if x["attempt"] is not None else x["order"] + 1, x["order"]))
         item["attempt_scores"] = [round(x["ace"], 1) for x in ordered][-30:]
@@ -423,6 +488,7 @@ def build(results_path, status_path, types_path, weekly_dir, today=None, history
         items = sorted(by_day.get(d, []), key=lambda x: -(x["ace_score"] or 0))
         days.append({"date": d, "best": items, "status": status.get(d)})
 
+    totals = {ch for (_, ch), cur in best.items() if cur["total"]}
     stages = []
     for ch, pts in by_stage.items():
         pts.sort()
@@ -432,6 +498,7 @@ def build(results_path, status_path, types_path, weekly_dir, today=None, history
         stages.append({
             "challenge": ch,
             "type": stage_type(types, ch),
+            "match_total": ch in totals,
             "best_ace": r2(max(aces)) if aces else None,
             "median_ace_30d": r2(statistics.median(rec_aces)) if rec_aces else None,
             "best_ace_30d": r2(max(rec_aces)) if rec_aces else None,
@@ -442,7 +509,9 @@ def build(results_path, status_path, types_path, weekly_dir, today=None, history
             "trend_30d": [{"date": d, "ace": a} for d, a in recent],
         })
     stages.sort(key=lambda s: (-s["days_played_30d"], s["last_date"] and -int(s["last_date"].replace("-", "")), s["challenge"]))
-    stages = stages[:MAX_STAGES]
+    # Los totales de match no ocupan plaza de stage.
+    keep = {s["challenge"] for s in [s for s in stages if not s["match_total"]][:MAX_STAGES]}
+    stages = [s for s in stages if s["match_total"] or s["challenge"] in keep]
 
     status_days = [dict(date=d, **v) for d, v in sorted(status.items(), reverse=True) if d >= cutoff][:DAYS_WINDOW]
 
@@ -468,16 +537,25 @@ def build(results_path, status_path, types_path, weekly_dir, today=None, history
         "sources": {"results": results_path, "status": status_path, "stage_types": types_path, "stage_metadata": DEF_METADATA if metadata_path is None else metadata_path, "stage_maps": DEF_MAPS if maps_path is None else maps_path,
                     "history": [p for p in (DEF_HISTORY if history_paths is None else history_paths) if os.path.exists(p)]},
     }
-    # Recorte de seguridad por tamano.
-    while len(json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode()) > MAX_BYTES and len(out["days"]) > 7:
+    # Recorte opcional: solo hace falta para el slot de la Page (--max-bytes 55000).
+    while max_bytes and len(json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode()) > max_bytes and len(out["days"]) > 7:
         out["days"] = out["days"][: int(len(out["days"]) * 0.8)]
     return out
+
+
+def write_atomic(path, text):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--results", default=DEF_RESULTS)
     ap.add_argument("--status", default=DEF_STATUS)
+    ap.add_argument("--no-status", action="store_true", help="no incluye sesion, RPE ni dolor. Obligatorio para este repo, que es publico")
     ap.add_argument("--types", default=DEF_TYPES)
     ap.add_argument("--weekly", default=DEF_WEEKLY)
     ap.add_argument("--out", default=DEF_OUT)
@@ -485,15 +563,19 @@ def main():
     ap.add_argument("--images", default=None, help="stage-images.json (por defecto /workspace/vega-shared/acexr/stage-images.json)")
     ap.add_argument("--metadata", default=None, help="stage-metadata.json (por defecto /workspace/vega-shared/acexr/stage-metadata.json)")
     ap.add_argument("--maps", default=None, help="stage-maps.json (por defecto /workspace/vega-shared/acexr/stage-maps.json)")
+    ap.add_argument("--baseline", default=None, help="history-baseline.json (por defecto ../data/ junto al script)")
+    ap.add_argument("--max-bytes", type=int, default=0, help="recorta dias antiguos si el JSON lo supera; 0 = sin limite. La Page necesita 55000")
+    ap.add_argument("--local-out", default=None, help="escribe tambien un .js con los datos para abrir index.html sin servidor")
     ap.add_argument("--stdout", action="store_true", help="imprime el JSON en stdout")
     a = ap.parse_args()
-    out = build(a.results, a.status, a.types, a.weekly, history_paths=a.history, images_path=a.images, metadata_path=a.metadata, maps_path=a.maps)
+    out = build(a.results, "" if a.no_status else a.status, a.types, a.weekly, history_paths=a.history, images_path=a.images, metadata_path=a.metadata, maps_path=a.maps, baseline_path=a.baseline, max_bytes=a.max_bytes)
     text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
-    os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    tmp = a.out + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(text)
-    os.replace(tmp, a.out)
+    write_atomic(a.out, text)
+    if a.local_out:
+        with open(a.metadata or DEF_METADATA, encoding="utf-8") as fh:
+            meta = json.load(fh)
+        local = {"daily": out, "meta": {"stages": {k: {"local_file": v.get("local_file")} for k, v in meta.get("stages", {}).items()}}}
+        write_atomic(a.local_out, "window.ACEXR_LOCAL=" + json.dumps(local, ensure_ascii=False, separators=(",", ":")) + ";\n")
     warn("escrito %s (%d bytes, %d dias, %d stages)" % (a.out, len(text.encode()), len(out["days"]), len(out["stages"])))
     if a.stdout:
         print(text)
