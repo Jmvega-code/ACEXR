@@ -24,7 +24,7 @@ class SiteTest(unittest.TestCase):
         }
         self.assets = {
             "index.html", ".nojekyll", "app.js", "styles.css", "data/acexr_daily.json",
-            "images/demo.JPG", "fonts/test.woff2", "fonts/test-OFL.txt",
+            "images/demo.JPG", "icons/apple-touch-icon.png", "fonts/test.woff2", "fonts/test-OFL.txt",
         }
         for name in self.assets:
             self.write(name, "demo")
@@ -43,7 +43,7 @@ class SiteTest(unittest.TestCase):
 
     def test_solo_publica_los_archivos_permitidos(self):
         for name in ("data/acexr_local.js", "data/daily-results.jsonl", "images/otra.jpg",
-                     "fonts/notes.txt", "README.md", "docs/ejemplo.md", "scripts/build.py"):
+                     "fonts/notes.txt", "icons/otro.png", "README.md", "docs/ejemplo.md", "scripts/build.py"):
             self.write(name, "no publicar")
         self.assertEqual(self.build(), len(self.assets))
         site = self.root / "_site"

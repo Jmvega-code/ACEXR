@@ -36,7 +36,7 @@ def manifest(root):
     if set(daily) != PUBLIC_KEYS or not isinstance(daily["photos"], dict):
         raise ValueError("Se esperaba el contrato público de acexr_daily.json.")
     check_public(daily)
-    files = {"index.html", "styles.css", "app.js", ".nojekyll", PAYLOAD}
+    files = {"index.html", "styles.css", "app.js", ".nojekyll", "icons/apple-touch-icon.png", PAYLOAD}
 
     # Las comparaciones de nombres respetan mayúsculas incluso al validar en Windows.
     images = {file.name for file in (root / "images").iterdir()}
@@ -75,7 +75,7 @@ def versioned_index(root):
 
 def assemble(root=ROOT):
     target = root / "_site"
-    for folder in (root / "data", root / "images", root / "fonts", target):
+    for folder in (root / "data", root / "images", root / "fonts", root / "icons", target):
         if folder.is_symlink():
             raise ValueError("No se publican enlaces simbólicos.")
     files = manifest(root)
@@ -83,7 +83,7 @@ def assemble(root=ROOT):
     # Una ejecución local previa nunca debe añadir ficheros extra al artefacto.
     for path in target.rglob("*"):
         rel = path.relative_to(target).as_posix()
-        if path.is_symlink() or rel not in ({"data", "images", "fonts"} if path.is_dir() else files):
+        if path.is_symlink() or rel not in ({"data", "images", "fonts", "icons"} if path.is_dir() else files):
             raise ValueError("Hay archivos ajenos al sitio. Utiliza un directorio _site limpio.")
     for rel in sorted(files):
         src, dst = root / rel, target / rel
