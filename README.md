@@ -173,7 +173,7 @@ Por stage y día, `best` es el intento de mayor Ace Score. El builder añade med
 
 La página resuelve `stage_maps[challenge]` y, si no está, la clave recortada. Las variantes *Best 4 of 5* comparten el plano oficial de su classifier SCSA, pero cada una tiene su propia entrada.
 
-El histórico de PB mezcla `daily-results.jsonl` con los CSV del portal. La clave de deduplicación es `scored_at` al minuto + stage + Ace Score, contando multiplicidades. Entre CSV se toma el máximo por clave, no la suma. Esos CSV no están en este repositorio; el `acexr_daily.json` publicado ya trae ese histórico aplicado. Regenerar sin los CSV estrecha `hist_*`.
+El histórico de PB mezcla `daily-results.jsonl` con los CSV del portal. La clave de deduplicación es `scored_at` al minuto + stage + Ace Score, contando multiplicidades. Entre CSV se toma el máximo por clave, no la suma. Esos CSV no están en este repositorio: sin ellos se usa `data/history-baseline.json` (ver sección 7).
 
 ## 3. Escala oficial de Ace Score y Hit Factor
 
@@ -329,7 +329,7 @@ Cada tarjeta, de mejor Ace a peor, lleva:
 | Media hoy / media histórica / PB | Medias del día y del histórico deduplicado |
 | Hit Factor, tiempo, intentos · puntos | Del mejor intento. El tiempo añade la media del día |
 | Umbral Gold (HF) | `gold_threshold` y la brecha (`+` o `faltan`) |
-| Accuracy, Precision, Speed | Del `sample_attempt` de metadatos (el intento que anotó Calibre). Puede no ser el mejor intento del día |
+| Accuracy, Precision, Speed | Del `sample_attempt` de metadatos. Solo salen si ese intento es el mejor del día |
 | Reglas | `Recargas obligatorias: N` si N > 0, `Inicio uprange` si aplica, `Creador: …` |
 | Ver descripción y estrategia | Despliega la descripción oficial de AceXR y la `coach_note` de Calibre |
 
@@ -372,7 +372,7 @@ Si prefieres el workflow, en Pages cambia **Source** a *GitHub Actions*. `.githu
 
 ### Prueba local
 
-Hace falta un servidor HTTP. Abrir `index.html` con `file://` bloquea el `fetch` del JSON.
+Para verla basta con abrir `index.html` con doble clic: con `file://` los datos se leen de `data/acexr_local.js`, que genera el builder con `--local-out`. Para probarla como en Pages, con servidor:
 
 ```bash
 python3 -m http.server 8765
@@ -403,9 +403,18 @@ python3 scripts/build_acexr_page_data.py \
   --maps data/stage-maps.json \
   --weekly data/weekly-stats \
   --history \
-  --out data/acexr_daily.json
+  --out data/acexr_daily.json \
+  --local-out data/acexr_local.js
 ```
 
-`--history` sin CSV deja el histórico en lo que haya en el JSONL. Para conservar los PB anteriores al JSONL hay que pasar los `scores-*.csv` del portal en `--history`. El script sigue teniendo el tope de 55.000 bytes del slot de la Page (`MAX_BYTES`): si el JSON se pasa, recorta días antiguos. Este sitio no tiene ese límite; el archivo publicado de este corte pesa unos 60 KB y no debe sustituirse por una corrida que lo recorte. Las fotos no pasan por el builder: un stage nuevo necesita su entrada en `stage-metadata.json` y el archivo en `images/` con el mismo basename.
+Sin CSV, el histórico anterior al 14 dic sale de `data/history-baseline.json`: un resumen por stage (intentos, suma y mejor Ace Score) deducido del payload del 17 dic. Solo cubre los stages jugados del 14 al 17. Un stage sin CSV ni línea base sale como «Histórico incompleto» y no se le atribuyen PBs que Calibre no haya marcado. Si se pasan los `scores-*.csv` del portal en `--history`, los stages que estén en ellos usan el CSV.
+
+El JSON no tiene límite de tamaño. Para el slot de la Page hay que añadir `--max-bytes 55000`, que recorta días antiguos.
+
+Las filas sin Stage del portal son totales de match (Steel Challenge, Christmas 2026). Llevan `match_total: true`, tienen su tarjeta y no cuentan como stage ni en la media.
+
+Tests: `python3 -m unittest discover tests`.
+
+Las fotos no pasan por el builder: un stage nuevo necesita su entrada en `stage-metadata.json` y el archivo en `images/` con el mismo basename.
 
 No hay secretos, ni `.env`, ni credenciales del portal en este repositorio.

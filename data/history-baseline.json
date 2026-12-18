@@ -1,0 +1,136 @@
+{
+  "_note": "Resumen del histórico anterior al primer día de daily-results.jsonl, deducido del acexr_daily.json publicado el 2026-12-17 (que sí usó los CSV del portal). best_ace null con attempts > 0: el mejor anterior no supera al mejor del registro, pero no se conoce. Si se pasan CSV con --history, los stages que aparezcan en ellos usan el CSV y no esta línea base.",
+  "before": "2026-12-14",
+  "stages": {
+    "5 to Go (SC-101)": {
+      "attempts": 72,
+      "sum_ace": 6446.88,
+      "best_ace": 134.56
+    },
+    "Accelerator (SC-105)": {
+      "attempts": 35,
+      "sum_ace": 3290.16,
+      "best_ace": 128.41
+    },
+    "Accuracy": {
+      "attempts": 3,
+      "sum_ace": 0,
+      "best_ace": null
+    },
+    "Behind the Door": {
+      "attempts": 0,
+      "sum_ace": 0,
+      "best_ace": null
+    },
+    "Both Sides Now #2 (99-16)": {
+      "attempts": 6,
+      "sum_ace": 351.08,
+      "best_ace": null
+    },
+    "Chasing Alpha": {
+      "attempts": 14,
+      "sum_ace": 626.0,
+      "best_ace": null
+    },
+    "Dot In The Wind": {
+      "attempts": 16,
+      "sum_ace": 1175.58,
+      "best_ace": null
+    },
+    "Evil Turkey": {
+      "attempts": 32,
+      "sum_ace": 2188.41,
+      "best_ace": 127.04
+    },
+    "HI-Way Robbery (19-02)": {
+      "attempts": 2,
+      "sum_ace": 197.71,
+      "best_ace": null
+    },
+    "Mozambique": {
+      "attempts": 10,
+      "sum_ace": 558.72,
+      "best_ace": null
+    },
+    "Rat's Nest": {
+      "attempts": 9,
+      "sum_ace": 717.04,
+      "best_ace": null
+    },
+    "Rocky Hills": {
+      "attempts": 0,
+      "sum_ace": 0,
+      "best_ace": null
+    },
+    "Roundabout (SC-108)": {
+      "attempts": 64,
+      "sum_ace": 5252.77,
+      "best_ace": 137.03
+    },
+    "Showdown (SC-102)": {
+      "attempts": 37,
+      "sum_ace": 2894.92,
+      "best_ace": 140.47
+    },
+    "Smoke & Hope (Best 4 of 5)": {
+      "attempts": 0,
+      "sum_ace": 0,
+      "best_ace": null
+    },
+    "Smoke & Hope (SC-103)": {
+      "attempts": 24,
+      "sum_ace": 1761.21,
+      "best_ace": 139.72
+    },
+    "Speed Option (Best 4 of 5)": {
+      "attempts": 0,
+      "sum_ace": 0,
+      "best_ace": null
+    },
+    "Speed Option (SC-107)": {
+      "attempts": 45,
+      "sum_ace": 3961.86,
+      "best_ace": 128.28
+    },
+    "Star's Revenge": {
+      "attempts": 0,
+      "sum_ace": 0,
+      "best_ace": null
+    },
+    "Surely you can't be serious (24-06)": {
+      "attempts": 1,
+      "sum_ace": 72.58,
+      "best_ace": null
+    },
+    "Target Identification": {
+      "attempts": 1,
+      "sum_ace": 0,
+      "best_ace": null
+    },
+    "The Pendulum (Best 4 of 5)": {
+      "attempts": 0,
+      "sum_ace": 0,
+      "best_ace": null
+    },
+    "The Pendulum (SC-106)": {
+      "attempts": 17,
+      "sum_ace": 1483.8,
+      "best_ace": 125.73
+    },
+    "Tim Herron Bill Drill": {
+      "attempts": 73,
+      "sum_ace": 6577.85,
+      "best_ace": 255.84
+    },
+    "Trust Your Gut": {
+      "attempts": 0,
+      "sum_ace": 0,
+      "best_ace": null
+    },
+    "V Crown (Right)": {
+      "attempts": 31,
+      "sum_ace": 3499.97,
+      "best_ace": 180.87
+    }
+  }
+}

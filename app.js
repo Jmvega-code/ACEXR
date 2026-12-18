@@ -73,6 +73,10 @@
     return m ? Number(m[3]) + " " + (MON_ES[Number(m[2]) - 1] || "") : iso;
   }
 
+  function kindLabel(item) {
+    return item.match_total ? "Total de match" : typeLabel(item.type);
+  }
+
   function typeLabel(t) {
     return t === "precision" ? "Precisión" : "Velocidad";
   }
@@ -380,7 +384,7 @@
       html += '<text x="' + bLeft + '" y="104" fill="' + THEME.secondary + '" font-size="10">' + attempts.length + " intentos en orden · " + nOver + " ≥ Par</text>";
       html += "</svg>";
     }
-    html += '<p class="shot-caption">' + esc(best.shots + " disparos · " + typeLabel(best.type) + " · datos reales") + "</p>";
+    html += '<p class="shot-caption">' + esc(best.shots + " disparos · " + kindLabel(best) + " · datos reales") + "</p>";
     return html;
   }
 
@@ -396,7 +400,9 @@
     var goldHf = best.gold_threshold;
     var isGold = goldHf != null && best.hit_factor != null && best.hit_factor >= goldHf;
     var goldDiff = goldHf != null && best.hit_factor != null ? best.hit_factor - goldHf : null;
-    var hasPortal = best.sample_accuracy_pct != null || best.sample_precision_pct != null || best.sample_speed != null;
+    // Las métricas del portal son de un intento concreto: solo valen si es el mejor del día.
+    var sampleIsBest = best.sample_ace_score != null && best.ace_score != null && Math.abs(best.sample_ace_score - best.ace_score) < 0.05;
+    var hasPortal = sampleIsBest && (best.sample_accuracy_pct != null || best.sample_precision_pct != null || best.sample_speed != null);
     var rules = [];
     if (best.mandatory_reloads > 0) rules.push("Recargas obligatorias: " + best.mandatory_reloads);
     if (best.uprange_start) rules.push("Inicio uprange");
@@ -405,7 +411,7 @@
     var fillPct = pct != null ? Math.max(0, Math.min(100, pct)) : 0;
     var histAvg = best.hist_avg_ace;
     var avgMark = histBest != null && histBest > 0 && histAvg != null ? Math.max(0, Math.min(100, (histAvg / histBest) * 100)) : null;
-    var typeText = restricted && best.type !== "precision" ? "Velocidad · en día de precisión" : typeLabel(best.type);
+    var typeText = restricted && !best.match_total && best.type !== "precision" ? "Velocidad · en día de precisión" : kindLabel(best);
     var src = imageSrc(best.challenge);
     var title = best.series ? best.challenge + " · " + best.series : best.challenge;
     var visual = "";
@@ -413,7 +419,7 @@
       visual = '<div class="shot"><img class="stage-photo" src="' + esc(src) + '" alt="' + esc("Imagen real del stage " + best.challenge + " en AceXR") +
         '" ' + (index < 2 ? 'loading="eager" fetchpriority="' + (index === 0 ? "high" : "auto") + '"' : 'loading="lazy"') +
         ' decoding="async" data-stage="' + esc(best.challenge) + '"></div>';
-      visual += '<p class="shot-caption">' + esc(best.shots + " disparos · " + typeLabel(best.type) + " · imagen real de AceXR") + "</p>";
+      visual += '<p class="shot-caption">' + esc(best.shots + " disparos · " + kindLabel(best) + " · imagen real de AceXR") + "</p>";
     } else {
       visual = realDataVisual(best);
     }
@@ -461,7 +467,7 @@
       html += '<div><button type="button" class="text-btn" data-detail aria-expanded="false">Ver descripción y estrategia</button>';
       html += '<div class="detail" hidden>';
       if (best.description) html += "<div><h4>Descripción oficial (AceXR)</h4><p>" + esc(best.description) + "</p></div>";
-      if (best.coach_note) html += "<div><h4>Estrategia (Calibre)</h4><p>" + esc(best.coach_note) + "</p></div>";
+      if (best.coach_note) html += "<div><h4>" + esc("Estrategia (Calibre)" + (best.sample_ace_score != null && !sampleIsBest ? " · sobre otro intento, de " + fmtN(best.sample_ace_score, 2) : "")) + "</h4><p>" + esc(best.coach_note) + "</p></div>";
       html += "</div></div>";
     }
     html += "</div></div></article>";
@@ -524,12 +530,14 @@
   }
 
   function kpis(day) {
-    var best = (day && day.best) || [];
+    var all = (day && day.best) || [];
+    var best = all.filter(function (b) { return !b.match_total; });
+    var totals = all.filter(function (b) { return b.match_total; }).reduce(function (s, b) { return s + (b.attempts || 0); }, 0);
     var scored = best.filter(function (b) { return b.ace_score > 0; });
     var top = best[0] || null;
     var withGold = best.filter(function (b) { return b.gold_threshold != null && b.hit_factor != null; });
     var gold = withGold.filter(function (b) { return b.hit_factor >= b.gold_threshold; });
-    var pbs = best.filter(function (b) { return b.pb; }).length;
+    var pbs = all.filter(function (b) { return b.pb; }).length;
     var attempts = best.reduce(function (s, b) { return s + (b.attempts || 0); }, 0);
     var avg = scored.length ? scored.reduce(function (s, b) { return s + b.ace_score; }, 0) / scored.length : null;
     var gaps = withGold.map(function (b) { return b.hit_factor - b.gold_threshold; });
@@ -547,7 +555,7 @@
       cell("Sobre Gold", withGold.length ? gold.length + "/" + withGold.length : "—", gapText) +
       cell("Marcas PB", String(pbs), "") +
       cell("Media Ace", fmtN(avg, 2), "") +
-      cell("Intentos", String(attempts), "") +
+      cell("Intentos", String(attempts), totals ? "+ " + totals + (totals === 1 ? " total" : " totales") + " de match" : "") +
       "</div>";
   }
 
@@ -602,7 +610,7 @@
     if (stages.length) {
       html += '<div class="table-wrap"><table><thead><tr><th>Stage</th><th>Tipo</th><th class="num">Mejor histórico</th><th class="num">Mejor 30 d</th><th class="num">Mediana 30 d</th><th class="num">Último</th><th class="num">Días 30 d</th></tr></thead><tbody>';
       stages.forEach(function (st) {
-        html += "<tr><td>" + esc(st.challenge) + "</td><td>" + esc(typeLabel(st.type)) + '</td><td class="num">' + esc(fmtN(st.best_ace, 1)) +
+        html += "<tr><td>" + esc(st.challenge) + "</td><td>" + esc(kindLabel(st)) + '</td><td class="num">' + esc(fmtN(st.best_ace, 1)) +
           '</td><td class="num">' + esc(fmtN(st.best_ace_30d, 1)) + '</td><td class="num">' + esc(fmtN(st.median_ace_30d, 1)) +
           '</td><td class="num">' + esc(fmtN(st.last_ace, 1) + " · " + fmtShortDay(st.last_date)) + '</td><td class="num">' + esc(String(st.days_played_30d)) + "</td></tr>";
       });
@@ -624,10 +632,10 @@
       recent.forEach(function (date) {
         var day = (data.days || []).filter(function (d) { return d.date === date; })[0];
         var st = statusFor(data, date, day);
-        var top = day && day.best && day.best.length ? day.best[0] : null;
+        var top = day ? day.best.filter(function (b) { return !b.match_total; })[0] || null : null;
         html += "<tr><td>" + esc(fmtDay(date)) + "</td><td>" + esc(st && st.session ? sessionName(st) : "—") +
           '</td><td class="num">' + esc(fmtN(st ? st.rpe : null, 1)) + '</td><td class="num">' + esc(st && st.pain != null ? fmtN(st.pain, 0) + "/10" : "—") +
-          '</td><td class="num">' + (day ? day.best.length : 0) + "</td><td>" + esc(top ? fmtN(top.ace_score, 1) + " · " + top.challenge : "—") + "</td></tr>";
+          '</td><td class="num">' + (day ? day.best.filter(function (b) { return !b.match_total; }).length : 0) + "</td><td>" + esc(top ? fmtN(top.ace_score, 1) + " · " + top.challenge : "—") + "</td></tr>";
       });
       html += "</tbody></table></div>";
     }
@@ -659,7 +667,7 @@
     html += "<p>" + esc((state.viewDate === todayISO() ? "Hoy" : "Día mostrado") + ": " + fmtDay(state.viewDate) + " · mejor intento por stage. Registro de Calibre.") + "</p></div>";
     html += '<div class="daybar" role="tablist" aria-label="Día a mostrar">';
     days.forEach(function (d) {
-      var n = d.best.length;
+      var n = d.best.filter(function (b) { return !b.match_total; }).length;
       var on = d.date === state.viewDate;
       html += '<button type="button" class="day" role="tab" data-date="' + esc(d.date) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
         esc(fmtDay(d.date) + " · " + n + " " + (n === 1 ? "stage" : "stages")) + "</button>";
@@ -679,7 +687,7 @@
       });
       html += "</div>";
       html += tierLegend();
-      html += '<p class="footnote">El color y rango del Ace Score siguen la escala oficial de AceXR (Steel 1–39, Bronze 40–69, Silver 70–99, Gold 100–124, Platinum 125–149, Diamond 150–174, Ace 175+). El punto de cada insignia usa el hex oficial; el texto usa la variante de contraste para fondo oscuro. «Nivel vs PB» es una escala personal respecto a tu mejor Ace Score histórico de ese stage. Los stages con medidas oficiales muestran plano a escala; el resto muestra un plano aproximado estimado a partir de diagramas y capturas reales. Accuracy, Precision y Speed salen del intento de muestra del portal guardado por Calibre.</p>';
+      html += '<p class="footnote">El color y rango del Ace Score siguen la escala oficial de AceXR (Steel 1–39, Bronze 40–69, Silver 70–99, Gold 100–124, Platinum 125–149, Diamond 150–174, Ace 175+). El punto de cada insignia usa el hex oficial; el texto usa la variante de contraste para fondo oscuro. «Nivel vs PB» es una escala personal respecto a tu mejor Ace Score histórico de ese stage. Los stages con medidas oficiales muestran plano a escala; el resto muestra un plano aproximado estimado a partir de diagramas y capturas reales. Accuracy, Precision y Speed solo aparecen cuando el intento guardado por Calibre es el mejor del día.</p>';
     } else {
       html += '<p class="empty">' + esc(fmtDay(state.viewDate) + ": Calibre no registró stages de AceXR ese día.") + "</p>";
     }
@@ -725,9 +733,20 @@
     document.getElementById("app").innerHTML = '<p class="error"><strong>No se pudo cargar el registro.</strong><br>' + esc(message) + "</p>";
   }
 
+  function loadLocal() {
+    // Con file:// el navegador bloquea fetch; los mismos datos van en un script.
+    return new Promise(function (resolve, reject) {
+      var tag = document.createElement("script");
+      tag.src = "./data/acexr_local.js";
+      tag.onload = function () { resolve([window.ACEXR_LOCAL.daily, window.ACEXR_LOCAL.meta]); };
+      tag.onerror = function () { reject(new Error("Falta data/acexr_local.js. Regenera los datos con --local-out.")); };
+      document.head.appendChild(tag);
+    });
+  }
+
   function boot() {
     bind();
-    Promise.all([
+    var load = window.location.protocol === "file:" ? loadLocal() : Promise.all([
       fetch("./data/acexr_daily.json").then(function (r) {
         if (!r.ok) throw new Error("data/acexr_daily.json (" + r.status + ")");
         return r.json();
@@ -736,7 +755,8 @@
         if (!r.ok) throw new Error("data/stage-metadata.json (" + r.status + ")");
         return r.json();
       }),
-    ]).then(function (pair) {
+    ]);
+    load.then(function (pair) {
       state.data = pair[0];
       state.meta = pair[1];
       state.viewDate = state.data.latest_date || "2026-12-17";
