@@ -1,0 +1,1552 @@
+{
+  "_meta": {
+    "about": "Mini mapas cenitales a escala de stages AceXR. Incluye 11 planos oficiales (SCSA y Bill Drill, approximate: false/omitido) y 13 planos aproximados (approximate: true) estimados a partir de diagramas oficiales USPSA/SHOOT SIG y capturas reales de AceXR.",
+    "units": "yd; x_yd lateral (0 = centro de la caja / linea central), y_yd distancia hacia adelante desde la caja.",
+    "omitted": {
+      "Target Identification": "Ejercicio libre de Skill Academy (sin puntuacion en 0 ni disposicion fija).",
+      "Accuracy": "Ejercicio libre de Skill Academy (sin puntuacion en 0 ni disposicion fija)."
+    },
+    "updated": "2026-12-17"
+  },
+  "stages": {
+    "5 to Go (SC-101)": {
+      "source_label": "SCSA SC-101 oficial",
+      "source_url": "https://steelchallengestages.com/stages/five-to-go/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": -3.42,
+          "y_yd": 10,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "2",
+          "x_yd": -1.14,
+          "y_yd": 12,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "3",
+          "x_yd": 1.14,
+          "y_yd": 15,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "4",
+          "x_yd": 3.42,
+          "y_yd": 18,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "SP",
+          "x_yd": 5.69,
+          "y_yd": 7,
+          "shape": "round",
+          "size_label": "12\"",
+          "stop": true
+        }
+      ],
+      "dist_min_yd": 7,
+      "dist_max_yd": 18
+    },
+    "Showdown (SC-102)": {
+      "source_label": "SCSA SC-102 oficial",
+      "source_url": "https://steelchallengestages.com/stages/showdown/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Caja A",
+          "x_yd": -1.5,
+          "y_yd": 0
+        },
+        {
+          "label": "Caja B",
+          "x_yd": 1.5,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": -3,
+          "y_yd": 25,
+          "shape": "rect",
+          "size_label": "18×24\""
+        },
+        {
+          "id": "2",
+          "x_yd": -1.33,
+          "y_yd": 10,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "SP",
+          "x_yd": 0,
+          "y_yd": 12,
+          "shape": "round",
+          "size_label": "12\"",
+          "stop": true
+        },
+        {
+          "id": "3",
+          "x_yd": 1.33,
+          "y_yd": 10,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "4",
+          "x_yd": 3,
+          "y_yd": 25,
+          "shape": "rect",
+          "size_label": "18×24\""
+        }
+      ],
+      "dist_min_yd": 10,
+      "dist_max_yd": 25
+    },
+    "Smoke & Hope (SC-103)": {
+      "source_label": "SCSA SC-103 oficial",
+      "source_url": "https://steelchallengestages.com/stages/smoke-and-hope/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": -4.67,
+          "y_yd": 7,
+          "shape": "rect",
+          "size_label": "18×24\""
+        },
+        {
+          "id": "2",
+          "x_yd": -3,
+          "y_yd": 9,
+          "shape": "rect",
+          "size_label": "18×24\""
+        },
+        {
+          "id": "SP",
+          "x_yd": 0,
+          "y_yd": 14,
+          "shape": "round",
+          "size_label": "12\"",
+          "stop": true
+        },
+        {
+          "id": "3",
+          "x_yd": 3,
+          "y_yd": 9,
+          "shape": "rect",
+          "size_label": "18×24\""
+        },
+        {
+          "id": "4",
+          "x_yd": 4.67,
+          "y_yd": 7,
+          "shape": "rect",
+          "size_label": "18×24\""
+        }
+      ],
+      "dist_min_yd": 7,
+      "dist_max_yd": 14
+    },
+    "Smoke & Hope (Best 4 of 5)": {
+      "source_label": "SCSA SC-103 oficial",
+      "source_url": "https://steelchallengestages.com/stages/smoke-and-hope/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": -4.67,
+          "y_yd": 7,
+          "shape": "rect",
+          "size_label": "18×24\""
+        },
+        {
+          "id": "2",
+          "x_yd": -3,
+          "y_yd": 9,
+          "shape": "rect",
+          "size_label": "18×24\""
+        },
+        {
+          "id": "SP",
+          "x_yd": 0,
+          "y_yd": 14,
+          "shape": "round",
+          "size_label": "12\"",
+          "stop": true
+        },
+        {
+          "id": "3",
+          "x_yd": 3,
+          "y_yd": 9,
+          "shape": "rect",
+          "size_label": "18×24\""
+        },
+        {
+          "id": "4",
+          "x_yd": 4.67,
+          "y_yd": 7,
+          "shape": "rect",
+          "size_label": "18×24\""
+        }
+      ],
+      "dist_min_yd": 7,
+      "dist_max_yd": 14,
+      "note": "Variante Best 4 of 5: mismo plano oficial que SC-103"
+    },
+    "Accelerator (SC-105)": {
+      "source_label": "SCSA SC-105 oficial",
+      "source_url": "https://steelchallengestages.com/stages/accelerator/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": -4,
+          "y_yd": 10,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "2",
+          "x_yd": -1.33,
+          "y_yd": 10,
+          "shape": "rect",
+          "size_label": "18×24\""
+        },
+        {
+          "id": "SP",
+          "x_yd": 0,
+          "y_yd": 15,
+          "shape": "round",
+          "size_label": "12\"",
+          "stop": true
+        },
+        {
+          "id": "3",
+          "x_yd": 2,
+          "y_yd": 20,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "4",
+          "x_yd": 6.67,
+          "y_yd": 20,
+          "shape": "rect",
+          "size_label": "18×24\""
+        }
+      ],
+      "dist_min_yd": 10,
+      "dist_max_yd": 20
+    },
+    "The Pendulum (SC-106)": {
+      "source_label": "SCSA SC-106 oficial",
+      "source_url": "https://steelchallengestages.com/stages/pendulum/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": -4,
+          "y_yd": 18,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "2",
+          "x_yd": -2,
+          "y_yd": 18,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "SP",
+          "x_yd": 0,
+          "y_yd": 10,
+          "shape": "round",
+          "size_label": "12\"",
+          "stop": true
+        },
+        {
+          "id": "3",
+          "x_yd": 2,
+          "y_yd": 18,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "4",
+          "x_yd": 4,
+          "y_yd": 18,
+          "shape": "round",
+          "size_label": "12\""
+        }
+      ],
+      "dist_min_yd": 10,
+      "dist_max_yd": 18
+    },
+    "The Pendulum (Best 4 of 5) ": {
+      "source_label": "SCSA SC-106 oficial",
+      "source_url": "https://steelchallengestages.com/stages/pendulum/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": -4,
+          "y_yd": 18,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "2",
+          "x_yd": -2,
+          "y_yd": 18,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "SP",
+          "x_yd": 0,
+          "y_yd": 10,
+          "shape": "round",
+          "size_label": "12\"",
+          "stop": true
+        },
+        {
+          "id": "3",
+          "x_yd": 2,
+          "y_yd": 18,
+          "shape": "round",
+          "size_label": "10\""
+        },
+        {
+          "id": "4",
+          "x_yd": 4,
+          "y_yd": 18,
+          "shape": "round",
+          "size_label": "12\""
+        }
+      ],
+      "dist_min_yd": 10,
+      "dist_max_yd": 18,
+      "note": "Variante Best 4 of 5: mismo plano oficial que SC-106"
+    },
+    "Speed Option (SC-107)": {
+      "source_label": "SCSA SC-107 oficial",
+      "source_url": "https://steelchallengestages.com/stages/speed-option/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "SP",
+          "x_yd": -7.17,
+          "y_yd": 35,
+          "shape": "rect",
+          "size_label": "18×24\"",
+          "stop": true
+        },
+        {
+          "id": "1",
+          "x_yd": -4,
+          "y_yd": 10,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "2",
+          "x_yd": -2,
+          "y_yd": 20,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "3",
+          "x_yd": 2.17,
+          "y_yd": 8,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "4",
+          "x_yd": 7,
+          "y_yd": 15,
+          "shape": "round",
+          "size_label": "12\""
+        }
+      ],
+      "dist_min_yd": 8,
+      "dist_max_yd": 35
+    },
+    "Speed Option (Best 4 of 5)": {
+      "source_label": "SCSA SC-107 oficial",
+      "source_url": "https://steelchallengestages.com/stages/speed-option/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "SP",
+          "x_yd": -7.17,
+          "y_yd": 35,
+          "shape": "rect",
+          "size_label": "18×24\"",
+          "stop": true
+        },
+        {
+          "id": "1",
+          "x_yd": -4,
+          "y_yd": 10,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "2",
+          "x_yd": -2,
+          "y_yd": 20,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "3",
+          "x_yd": 2.17,
+          "y_yd": 8,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "4",
+          "x_yd": 7,
+          "y_yd": 15,
+          "shape": "round",
+          "size_label": "12\""
+        }
+      ],
+      "dist_min_yd": 8,
+      "dist_max_yd": 35,
+      "note": "Variante Best 4 of 5: mismo plano oficial que SC-107"
+    },
+    "Roundabout (SC-108)": {
+      "source_label": "SCSA SC-108 oficial",
+      "source_url": "https://steelchallengestages.com/stages/roundabout/",
+      "cross_check": "Dimensiones del Apendice B de las reglas SCSA (ed. 2026-03) publicadas por elkriverguns.com",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": -3,
+          "y_yd": 15,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "2",
+          "x_yd": -0.67,
+          "y_yd": 7,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "SP",
+          "x_yd": 0.67,
+          "y_yd": 10,
+          "shape": "round",
+          "size_label": "12\"",
+          "stop": true
+        },
+        {
+          "id": "4",
+          "x_yd": 2.67,
+          "y_yd": 15,
+          "shape": "round",
+          "size_label": "12\""
+        },
+        {
+          "id": "3",
+          "x_yd": 2.67,
+          "y_yd": 7,
+          "shape": "round",
+          "size_label": "12\""
+        }
+      ],
+      "dist_min_yd": 7,
+      "dist_max_yd": 15
+    },
+    "Tim Herron Bill Drill": {
+      "source_label": "AceXR · 7 yd",
+      "source_url": "https://portal.acexr.com/profile/scores",
+      "cross_check": "Descripcion oficial de AceXR: 'Fire 6 shots only at the A zone headbox of the metric target from 7 yards away.'",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": 0,
+          "y_yd": 7,
+          "shape": "metric",
+          "size_label": "metrico · headbox A"
+        }
+      ],
+      "dist_min_yd": 7,
+      "dist_max_yd": 7
+    },
+    "Surely you can't be serious (24-06)": {
+      "approximate": true,
+      "source_label": "Aprox. · diagrama USPSA 24-06 + foto AceXR",
+      "units": "yd",
+      "box_size_yd": 3,
+      "boxes": [
+        {
+          "label": "Caja 20'×4'",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -3.3,
+          "y1_yd": 3.3,
+          "x2_yd": -0.7,
+          "y2_yd": 3.3
+        },
+        {
+          "x1_yd": -0.7,
+          "y1_yd": 3.3,
+          "x2_yd": -1.7,
+          "y2_yd": 1.3
+        },
+        {
+          "x1_yd": 0.7,
+          "y1_yd": 3.3,
+          "x2_yd": 3.3,
+          "y2_yd": 3.3
+        },
+        {
+          "x1_yd": 0.7,
+          "y1_yd": 3.3,
+          "x2_yd": 1.7,
+          "y2_yd": 1.3
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": -4.4,
+          "y_yd": 6.3,
+          "shape": "metric"
+        },
+        {
+          "id": "2",
+          "x_yd": -3.7,
+          "y_yd": 6.3,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "3",
+          "x_yd": -2.3,
+          "y_yd": 8.3,
+          "shape": "metric"
+        },
+        {
+          "id": "4",
+          "x_yd": -0.9,
+          "y_yd": 8.3,
+          "shape": "metric"
+        },
+        {
+          "id": "5",
+          "x_yd": 0,
+          "y_yd": 8.3,
+          "shape": "metric"
+        },
+        {
+          "id": "6",
+          "x_yd": 0.9,
+          "y_yd": 8.3,
+          "shape": "metric"
+        },
+        {
+          "id": "7",
+          "x_yd": 2.3,
+          "y_yd": 8.3,
+          "shape": "metric"
+        },
+        {
+          "id": "8",
+          "x_yd": 3.7,
+          "y_yd": 6.3,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "9",
+          "x_yd": 4.4,
+          "y_yd": 6.3,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 6.3,
+      "dist_max_yd": 8.3
+    },
+    "HI-Way Robbery (19-02)": {
+      "approximate": true,
+      "source_label": "Aprox. · USPSA 19-02 + foto AceXR",
+      "units": "yd",
+      "box_size_yd": 1.5,
+      "boxes": [
+        {
+          "label": "Pasillo",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -0.8,
+          "y1_yd": 0.5,
+          "x2_yd": -0.8,
+          "y2_yd": 4.5
+        },
+        {
+          "x1_yd": -0.8,
+          "y1_yd": 4.5,
+          "x2_yd": -3.2,
+          "y2_yd": 4.5
+        },
+        {
+          "x1_yd": 0.8,
+          "y1_yd": 0.5,
+          "x2_yd": 0.8,
+          "y2_yd": 4.5
+        },
+        {
+          "x1_yd": 0.8,
+          "y1_yd": 4.5,
+          "x2_yd": 3.2,
+          "y2_yd": 4.5
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -4.2,
+          "y_yd": 5,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T2",
+          "x_yd": -2.2,
+          "y_yd": 7.5,
+          "shape": "metric"
+        },
+        {
+          "id": "P1",
+          "x_yd": -1.1,
+          "y_yd": 12,
+          "shape": "popper"
+        },
+        {
+          "id": "P2",
+          "x_yd": -0.35,
+          "y_yd": 12,
+          "shape": "popper"
+        },
+        {
+          "id": "P3",
+          "x_yd": 0.35,
+          "y_yd": 12,
+          "shape": "popper"
+        },
+        {
+          "id": "P4",
+          "x_yd": 1.1,
+          "y_yd": 12,
+          "shape": "popper"
+        },
+        {
+          "id": "T3",
+          "x_yd": 2.2,
+          "y_yd": 7.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T4",
+          "x_yd": 4.2,
+          "y_yd": 5,
+          "shape": "metric",
+          "no_shoot": true
+        }
+      ],
+      "dist_min_yd": 5,
+      "dist_max_yd": 12
+    },
+    "Both Sides Now #2 (99-16)": {
+      "approximate": true,
+      "source_label": "Aprox. · USPSA 99-16 + foto AceXR",
+      "units": "yd",
+      "box_size_yd": 1.2,
+      "boxes": [
+        {
+          "label": "Barricada",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -0.9,
+          "y1_yd": 1.5,
+          "x2_yd": 0.9,
+          "y2_yd": 1.5
+        }
+      ],
+      "targets": [
+        {
+          "id": "P1",
+          "x_yd": -3.4,
+          "y_yd": 11,
+          "shape": "popper"
+        },
+        {
+          "id": "T1",
+          "x_yd": -2.3,
+          "y_yd": 10.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -1.6,
+          "y_yd": 10.5,
+          "shape": "metric"
+        },
+        {
+          "id": "P2",
+          "x_yd": -0.8,
+          "y_yd": 11,
+          "shape": "popper"
+        },
+        {
+          "id": "T3",
+          "x_yd": 0.2,
+          "y_yd": 8.5,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T4",
+          "x_yd": 0.9,
+          "y_yd": 8.5,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T5",
+          "x_yd": 2.3,
+          "y_yd": 7,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 7,
+      "dist_max_yd": 11
+    },
+    "V Crown (Right)": {
+      "approximate": true,
+      "source_label": "Aprox. · diagrama SHOOT SIG V Crown + foto AceXR",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": 0.6,
+          "y_yd": 5,
+          "shape": "rect"
+        },
+        {
+          "id": "2",
+          "x_yd": 1.3,
+          "y_yd": 8.3,
+          "shape": "rect"
+        },
+        {
+          "id": "3",
+          "x_yd": 2.5,
+          "y_yd": 11.7,
+          "shape": "rect"
+        },
+        {
+          "id": "4",
+          "x_yd": 4,
+          "y_yd": 15,
+          "shape": "rect"
+        },
+        {
+          "id": "5",
+          "x_yd": 4.9,
+          "y_yd": 15,
+          "shape": "rect"
+        }
+      ],
+      "dist_min_yd": 5,
+      "dist_max_yd": 15
+    },
+    "Mozambique": {
+      "approximate": true,
+      "source_label": "Aprox. · drill estándar + foto AceXR",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": 0,
+          "y_yd": 7,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 7,
+      "dist_max_yd": 7
+    },
+    "Trust Your Gut": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Caja",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -1.5,
+          "y1_yd": 9,
+          "x2_yd": 1.5,
+          "y2_yd": 9
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -4.2,
+          "y_yd": 7,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "P1",
+          "x_yd": -2.8,
+          "y_yd": 10,
+          "shape": "popper"
+        },
+        {
+          "id": "T2",
+          "x_yd": 0,
+          "y_yd": 11,
+          "shape": "metric"
+        },
+        {
+          "id": "P2",
+          "x_yd": 2.8,
+          "y_yd": 10,
+          "shape": "popper"
+        },
+        {
+          "id": "T3",
+          "x_yd": 4.2,
+          "y_yd": 7,
+          "shape": "metric",
+          "no_shoot": true
+        }
+      ],
+      "dist_min_yd": 7,
+      "dist_max_yd": 11
+    },
+    "Chasing Alpha": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Caja A",
+          "x_yd": -1.2,
+          "y_yd": 0
+        },
+        {
+          "label": "Caja B",
+          "x_yd": 2.2,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -0.4,
+          "y1_yd": 4,
+          "x2_yd": 0.4,
+          "y2_yd": 4
+        },
+        {
+          "x1_yd": 1.8,
+          "y1_yd": 5,
+          "x2_yd": 2.6,
+          "y2_yd": 5
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -3.8,
+          "y_yd": 9.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -2.3,
+          "y_yd": 10,
+          "shape": "metric"
+        },
+        {
+          "id": "T3",
+          "x_yd": -0.7,
+          "y_yd": 11,
+          "shape": "metric"
+        },
+        {
+          "id": "T4",
+          "x_yd": 0.6,
+          "y_yd": 11.5,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 9.5,
+      "dist_max_yd": 11.5
+    },
+    "Evil Turkey": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "TK",
+          "x_yd": 0,
+          "y_yd": 6.5,
+          "shape": "popper"
+        },
+        {
+          "id": "1",
+          "x_yd": -1.4,
+          "y_yd": 7.5,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "2",
+          "x_yd": -0.7,
+          "y_yd": 7.5,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "3",
+          "x_yd": 0,
+          "y_yd": 7.5,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "4",
+          "x_yd": 0.7,
+          "y_yd": 7.5,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "5",
+          "x_yd": 1.4,
+          "y_yd": 7.5,
+          "shape": "metric",
+          "no_shoot": true
+        }
+      ],
+      "dist_min_yd": 6.5,
+      "dist_max_yd": 7.5
+    },
+    "Rat's Nest": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR (6 puertos)",
+      "units": "yd",
+      "box_size_yd": 1.2,
+      "boxes": [
+        {
+          "label": "Caja",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -1.2,
+          "y1_yd": 0.5,
+          "x2_yd": -1.2,
+          "y2_yd": 2
+        },
+        {
+          "x1_yd": -1.2,
+          "y1_yd": 2,
+          "x2_yd": 1.2,
+          "y2_yd": 2
+        },
+        {
+          "x1_yd": 1.2,
+          "y1_yd": 2,
+          "x2_yd": 1.2,
+          "y2_yd": 0.5
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -0.8,
+          "y_yd": 3,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": 0.8,
+          "y_yd": 3,
+          "shape": "metric"
+        },
+        {
+          "id": "T3",
+          "x_yd": 2,
+          "y_yd": 1.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T4",
+          "x_yd": -4.5,
+          "y_yd": 6,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "S1",
+          "x_yd": -4,
+          "y_yd": 11,
+          "shape": "round"
+        },
+        {
+          "id": "T5",
+          "x_yd": -0.5,
+          "y_yd": 14,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T6",
+          "x_yd": 1.5,
+          "y_yd": 14,
+          "shape": "metric"
+        },
+        {
+          "id": "P1",
+          "x_yd": 2.8,
+          "y_yd": 18,
+          "shape": "popper"
+        },
+        {
+          "id": "PR",
+          "x_yd": 3.5,
+          "y_yd": 11,
+          "shape": "rect"
+        },
+        {
+          "id": "T7",
+          "x_yd": 5,
+          "y_yd": 8,
+          "shape": "metric"
+        },
+        {
+          "id": "T8",
+          "x_yd": 5,
+          "y_yd": 4,
+          "shape": "metric",
+          "no_shoot": true
+        }
+      ],
+      "dist_min_yd": 1.5,
+      "dist_max_yd": 18
+    },
+    "Star's Revenge": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR (4 Texas Stars + rack)",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "S1",
+          "x_yd": -1.6,
+          "y_yd": 7,
+          "shape": "round"
+        },
+        {
+          "id": "S2",
+          "x_yd": 1.3,
+          "y_yd": 6.5,
+          "shape": "round"
+        },
+        {
+          "id": "S3",
+          "x_yd": -0.2,
+          "y_yd": 9.5,
+          "shape": "round"
+        },
+        {
+          "id": "S4",
+          "x_yd": 2.2,
+          "y_yd": 9,
+          "shape": "round"
+        },
+        {
+          "id": "PR",
+          "x_yd": 0,
+          "y_yd": 12.5,
+          "shape": "rect"
+        },
+        {
+          "id": "NS",
+          "x_yd": -2.8,
+          "y_yd": 8,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "NS",
+          "x_yd": -2.2,
+          "y_yd": 12.5,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "NS",
+          "x_yd": 2.6,
+          "y_yd": 11,
+          "shape": "metric",
+          "no_shoot": true
+        }
+      ],
+      "dist_min_yd": 6.5,
+      "dist_max_yd": 12.5
+    },
+    "Rocky Hills": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR",
+      "units": "yd",
+      "box_size_yd": 1.2,
+      "boxes": [
+        {
+          "label": "Caja",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -2.5,
+          "y1_yd": 3.5,
+          "x2_yd": -0.5,
+          "y2_yd": 3.5
+        },
+        {
+          "x1_yd": -0.5,
+          "y1_yd": 3.5,
+          "x2_yd": -0.5,
+          "y2_yd": 6.5
+        },
+        {
+          "x1_yd": -2,
+          "y1_yd": 6.5,
+          "x2_yd": 0.8,
+          "y2_yd": 6.5
+        }
+      ],
+      "targets": [
+        {
+          "id": "S1",
+          "x_yd": -5.5,
+          "y_yd": 6,
+          "shape": "popper"
+        },
+        {
+          "id": "S2",
+          "x_yd": -5.2,
+          "y_yd": 7.5,
+          "shape": "popper"
+        },
+        {
+          "id": "P1",
+          "x_yd": -4.2,
+          "y_yd": 6.5,
+          "shape": "popper"
+        },
+        {
+          "id": "T2",
+          "x_yd": -4.2,
+          "y_yd": 8.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T3",
+          "x_yd": -3.2,
+          "y_yd": 10,
+          "shape": "metric"
+        },
+        {
+          "id": "P2",
+          "x_yd": -2.5,
+          "y_yd": 10.5,
+          "shape": "popper"
+        },
+        {
+          "id": "T4",
+          "x_yd": -1.8,
+          "y_yd": 13,
+          "shape": "metric"
+        },
+        {
+          "id": "T1",
+          "x_yd": -1.4,
+          "y_yd": 5,
+          "shape": "metric"
+        },
+        {
+          "id": "P3",
+          "x_yd": 0.2,
+          "y_yd": 10,
+          "shape": "popper"
+        }
+      ],
+      "dist_min_yd": 5,
+      "dist_max_yd": 13
+    },
+    "Dot In The Wind": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR",
+      "units": "yd",
+      "box_size_yd": 1.5,
+      "boxes": [
+        {
+          "label": "Caja",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -2,
+          "y1_yd": 2.5,
+          "x2_yd": -0.6,
+          "y2_yd": 2.5
+        },
+        {
+          "x1_yd": -0.6,
+          "y1_yd": 2.5,
+          "x2_yd": -0.6,
+          "y2_yd": 5.5
+        },
+        {
+          "x1_yd": 0.6,
+          "y1_yd": 2.5,
+          "x2_yd": 2.6,
+          "y2_yd": 2.5
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -3.5,
+          "y_yd": 5,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -2.5,
+          "y_yd": 5,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T3",
+          "x_yd": -1.5,
+          "y_yd": 6.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T4",
+          "x_yd": -0.9,
+          "y_yd": 7,
+          "shape": "metric"
+        },
+        {
+          "id": "T5",
+          "x_yd": 1.4,
+          "y_yd": 6.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T6",
+          "x_yd": 2.2,
+          "y_yd": 6.5,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 5,
+      "dist_max_yd": 7
+    },
+    "Behind the Door": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR (puerta + bahías)",
+      "units": "yd",
+      "box_size_yd": 2.2,
+      "boxes": [
+        {
+          "label": "Puerta",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -2.5,
+          "y1_yd": 2,
+          "x2_yd": -0.4,
+          "y2_yd": 2
+        },
+        {
+          "x1_yd": 0.2,
+          "y1_yd": 2,
+          "x2_yd": 1.2,
+          "y2_yd": 2
+        },
+        {
+          "x1_yd": -4.2,
+          "y1_yd": 6,
+          "x2_yd": -2.6,
+          "y2_yd": 6
+        },
+        {
+          "x1_yd": -1.5,
+          "y1_yd": 6.5,
+          "x2_yd": 1.5,
+          "y2_yd": 6.5
+        },
+        {
+          "x1_yd": 2.5,
+          "y1_yd": 6,
+          "x2_yd": 4,
+          "y2_yd": 6
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -5.5,
+          "y_yd": 6,
+          "shape": "metric"
+        },
+        {
+          "id": "P1",
+          "x_yd": -4.8,
+          "y_yd": 8,
+          "shape": "popper"
+        },
+        {
+          "id": "T2",
+          "x_yd": -3.5,
+          "y_yd": 9.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T3",
+          "x_yd": -2.7,
+          "y_yd": 9.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T0",
+          "x_yd": -1,
+          "y_yd": 3.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T4",
+          "x_yd": -1.5,
+          "y_yd": 9,
+          "shape": "metric"
+        },
+        {
+          "id": "T5",
+          "x_yd": 0,
+          "y_yd": 10,
+          "shape": "metric"
+        },
+        {
+          "id": "T6",
+          "x_yd": 1.2,
+          "y_yd": 10,
+          "shape": "metric"
+        },
+        {
+          "id": "T7",
+          "x_yd": 2.6,
+          "y_yd": 9.5,
+          "shape": "metric"
+        },
+        {
+          "id": "P2",
+          "x_yd": 3.8,
+          "y_yd": 9,
+          "shape": "popper"
+        },
+        {
+          "id": "T8",
+          "x_yd": 4.8,
+          "y_yd": 8,
+          "shape": "metric"
+        },
+        {
+          "id": "T9",
+          "x_yd": 5.6,
+          "y_yd": 8,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 3.5,
+      "dist_max_yd": 10
+    }
+  }
+}
