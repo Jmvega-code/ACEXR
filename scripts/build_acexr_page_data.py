@@ -358,7 +358,7 @@ def build(results_path, status_path, types_path, weekly_dir, today=None, history
     metadata = read_stage_metadata(DEF_METADATA if metadata_path is None else metadata_path)
     maps = read_stage_maps(DEF_MAPS if maps_path is None else maps_path)
     raw = read_jsonl(results_path)
-    status_rows = read_jsonl(status_path)
+    status_rows = read_jsonl(status_path) if status_path else []
     csv_rows = read_history_csv(DEF_HISTORY if history_paths is None else history_paths)
     baseline = read_baseline(DEF_BASELINE if baseline_path is None else baseline_path)
     history = build_history(raw, csv_rows, baseline)
@@ -555,6 +555,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--results", default=DEF_RESULTS)
     ap.add_argument("--status", default=DEF_STATUS)
+    ap.add_argument("--no-status", action="store_true", help="no incluye sesion, RPE ni dolor. Obligatorio para este repo, que es publico")
     ap.add_argument("--types", default=DEF_TYPES)
     ap.add_argument("--weekly", default=DEF_WEEKLY)
     ap.add_argument("--out", default=DEF_OUT)
@@ -567,7 +568,7 @@ def main():
     ap.add_argument("--local-out", default=None, help="escribe tambien un .js con los datos para abrir index.html sin servidor")
     ap.add_argument("--stdout", action="store_true", help="imprime el JSON en stdout")
     a = ap.parse_args()
-    out = build(a.results, a.status, a.types, a.weekly, history_paths=a.history, images_path=a.images, metadata_path=a.metadata, maps_path=a.maps, baseline_path=a.baseline, max_bytes=a.max_bytes)
+    out = build(a.results, "" if a.no_status else a.status, a.types, a.weekly, history_paths=a.history, images_path=a.images, metadata_path=a.metadata, maps_path=a.maps, baseline_path=a.baseline, max_bytes=a.max_bytes)
     text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
     write_atomic(a.out, text)
     if a.local_out:

@@ -23,7 +23,7 @@ def build(rows=None, **kw):
         tmp.close()
         path = tmp.name
     try:
-        return B.build(path, data("daily-status.jsonl"), data("stage-types.json"), "/nope",
+        return B.build(path, "", data("stage-types.json"), "/nope",
                        history_paths=kw.pop("history", []), images_path="/nope",
                        metadata_path=data("stage-metadata.json"), maps_path=data("stage-maps.json"), **kw)
     finally:
@@ -81,6 +81,14 @@ class BuilderTest(unittest.TestCase):
             rows += [dict(r, date=d, scored_at=d + r["scored_at"][10:]) for r in base if r["date"] == src[i % 4]]
         self.assertEqual(len(build(rows)["days"]), 30)
         self.assertLess(len(build(rows, max_bytes=55000)["days"]), 30)
+
+    def test_no_publica_datos_de_pulso(self):
+        self.assertFalse(os.path.exists(data("daily-status.jsonl")))
+        for name in ("acexr_daily.json", "acexr_local.js"):
+            with open(data(name), encoding="utf-8") as fh:
+                text = fh.read()
+            for word in ('"rpe"', '"pain"', '"session"'):
+                self.assertNotIn(word, text, "%s: regenera con --no-status" % name)
 
     def test_datos_locales_iguales_al_json(self):
         with open(data("acexr_daily.json"), encoding="utf-8") as fh:

@@ -15,17 +15,6 @@
     stop: "#8fd6d2",
   };
 
-  var SESSION_LABEL = {
-    heavy_squat: "Squat pesado",
-    light_bench_run: "Banca ligera + run",
-    heavy_pull: "Pull pesado",
-    run: "Run",
-    heavy_bench: "Banca pesada",
-    light_legs_run: "Pierna ligera + run",
-    rest: "Descanso",
-    skipped: "Saltado",
-  };
-
   var DOW_ES = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
   var MON_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -105,24 +94,12 @@
     return { name: "Steel", officialHex: "#0B1B42", textDark: "#7FA2F5" };
   }
 
-  function precisionDay(iso, st) {
-    var reasons = [];
-    if (st && st.pain !== null && st.pain !== undefined && Number(st.pain) > 3) reasons.push("dolor " + fmtN(st.pain, 0) + "/10");
-    if (st && st.rpe !== null && st.rpe !== undefined && Number(st.rpe) >= 9) reasons.push("RPE " + fmtN(st.rpe, 1));
-    if (reasons.length) return { restricted: true, reasons: reasons, planned: false };
+  // Regla semanal fija. El RPE, el dolor y las sesiones no se publican aquí.
+  function precisionDay(iso) {
     var dow = isoDow(iso);
-    if (dow !== 3 && dow !== 5) return { restricted: false, reasons: [], planned: false };
-    var sess = st && st.session ? st.session : null;
-    if (!sess) {
-      return {
-        restricted: true,
-        reasons: [dow === 3 ? "miércoles de pull pesado, según el plan" : "viernes de banca pesada, según el plan"],
-        planned: true,
-      };
-    }
-    if (sess === "heavy_pull") return { restricted: true, reasons: ["miércoles de pull pesado"], planned: false };
-    if (sess === "heavy_bench") return { restricted: true, reasons: ["viernes de banca pesada"], planned: false };
-    return { restricted: false, reasons: [], planned: false };
+    if (dow === 3) return { restricted: true, reasons: ["miércoles de pull pesado, según el plan"] };
+    if (dow === 5) return { restricted: true, reasons: ["viernes de banca pesada, según el plan"] };
+    return { restricted: false, reasons: [] };
   }
 
   function imageSrc(challenge) {
@@ -474,59 +451,13 @@
     return html;
   }
 
-  function statusFor(data, date, day) {
-    if (day && day.status) return day.status;
-    var rows = data.status_days || [];
-    for (var i = 0; i < rows.length; i++) if (rows[i].date === date) return rows[i];
-    return null;
-  }
-
-  function latestStatus(data) {
-    var rows = (data.status_days || []).slice().filter(function (s) { return s && s.date; });
-    rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-    return rows[0] || null;
-  }
-
-  function sessionName(st) {
-    if (!st || !st.session) return "Sin registro";
-    return SESSION_LABEL[st.session] || st.session;
-  }
-
-  function ruleSentence(iso, st) {
-    var rule = precisionDay(iso, st);
-    if (!rule.restricted) return "Sin restricción de precisión.";
-    return "Solo precisión (" + rule.reasons.join(" · ") + (rule.planned ? "; Pulso aún no ha registrado ese día" : "") + ").";
-  }
-
-  function calloutHtml(iso, st) {
-    var rule = precisionDay(iso, st);
+  function calloutHtml(iso) {
+    var rule = precisionDay(iso);
     if (!rule.restricted) return "";
     var lead = iso === todayISO() ? "Hoy solo precisión." : "Solo precisión el " + fmtDay(iso) + ".";
     var body = "Juega los stages que quieras, pero lentos y buscando todo A, sin mirar el tiempo. (" +
-      rule.reasons.join(" · ") + (rule.planned ? "; Pulso aún no ha registrado ese día" : "") + ")";
+      rule.reasons.join(" · ") + ")";
     return '<div class="callout"><strong>' + esc(lead) + "</strong>" + esc(body) + "</div>";
-  }
-
-  function pulsoCard(data, day, date) {
-    var shown = statusFor(data, date, day);
-    var latest = latestStatus(data);
-    var html = '<section class="pulso frame" aria-labelledby="pulso-title">';
-    html += '<p class="eyebrow">Pulso</p><h2 id="pulso-title">Preparación de entrenamiento</h2>';
-    html += '<div class="pulso-grid">';
-    html += stat("Día mostrado", fmtDay(date));
-    html += stat("Sesión", shown ? sessionName(shown) : "Sin registro");
-    html += stat("RPE", shown ? fmtN(shown.rpe, 1) : "—");
-    html += stat("Dolor", shown && shown.pain != null ? fmtN(shown.pain, 0) + "/10" : "—");
-    html += "</div>";
-    html += '<p class="timing">' + esc(ruleSentence(date, shown)) + "</p>";
-    if (latest && latest.date !== date) {
-      html += '<p class="timing">Último registro de Pulso: ' + esc(fmtDay(latest.date) + " · " + sessionName(latest) + " · RPE " + fmtN(latest.rpe, 1) + " · dolor " + (latest.pain != null ? fmtN(latest.pain, 0) + "/10" : "—") + ". " + ruleSentence(latest.date, latest)) + "</p>";
-    } else if (latest && latest.date === date) {
-      html += '<p class="timing">Este es el último registro de Pulso.</p>';
-    }
-    html += calloutHtml(date, shown);
-    html += '<p class="timing">Mejor antes de entrenar o ~2 h después.</p></section>';
-    return html;
   }
 
   function kpis(day) {
@@ -606,7 +537,7 @@
     var stages = data.stages || [];
     var selected = stages.filter(function (s) { return s.challenge === state.trend; })[0] || stages[0] || null;
     var html = '<section class="panel frame" id="historico"><h2>AceXR · Histórico y tendencias</h2>';
-    html += '<p class="timing">Mejores marcas por stage, tendencia de 30 días y días recientes con la sesión, el RPE y el dolor de Pulso.</p>';
+    html += '<p class="timing">Mejores marcas por stage, tendencia de 30 días y días recientes.</p>';
     if (stages.length) {
       html += '<div class="table-wrap"><table><thead><tr><th>Stage</th><th>Tipo</th><th class="num">Mejor histórico</th><th class="num">Mejor 30 d</th><th class="num">Mediana 30 d</th><th class="num">Último</th><th class="num">Días 30 d</th></tr></thead><tbody>';
       stages.forEach(function (st) {
@@ -625,22 +556,18 @@
     }
     var dates = {};
     (data.days || []).forEach(function (d) { dates[d.date] = true; });
-    (data.status_days || []).forEach(function (d) { dates[d.date] = true; });
     var recent = Object.keys(dates).sort().reverse().slice(0, 10);
     if (recent.length) {
-      html += '<div class="table-wrap"><table><thead><tr><th>Día</th><th>Sesión (Pulso)</th><th class="num">RPE</th><th class="num">Dolor</th><th class="num">Stages</th><th>Mejor Ace</th></tr></thead><tbody>';
+      html += '<div class="table-wrap"><table><thead><tr><th>Día</th><th class="num">Stages</th><th>Mejor Ace</th></tr></thead><tbody>';
       recent.forEach(function (date) {
         var day = (data.days || []).filter(function (d) { return d.date === date; })[0];
-        var st = statusFor(data, date, day);
         var top = day ? day.best.filter(function (b) { return !b.match_total; })[0] || null : null;
-        html += "<tr><td>" + esc(fmtDay(date)) + "</td><td>" + esc(st && st.session ? sessionName(st) : "—") +
-          '</td><td class="num">' + esc(fmtN(st ? st.rpe : null, 1)) + '</td><td class="num">' + esc(st && st.pain != null ? fmtN(st.pain, 0) + "/10" : "—") +
-          '</td><td class="num">' + (day ? day.best.filter(function (b) { return !b.match_total; }).length : 0) + "</td><td>" + esc(top ? fmtN(top.ace_score, 1) + " · " + top.challenge : "—") + "</td></tr>";
+        html += "<tr><td>" + esc(fmtDay(date)) + '</td><td class="num">' + (day ? day.best.filter(function (b) { return !b.match_total; }).length : 0) + "</td><td>" + esc(top ? fmtN(top.ace_score, 1) + " · " + top.challenge : "—") + "</td></tr>";
       });
       html += "</tbody></table></div>";
     }
     var updated = data.updated_at ? data.updated_at.slice(0, 16).replace("T", " ") : "—";
-    html += '<p class="sources">Fuentes: resultados de AceXR de Calibre (daily-results.jsonl, cada noche ~11:30 PM PT); RPE y dolor de Pulso (daily-status.jsonl); tipo de stage según Calibre (stage-types.json): es criterio del coach, no un dato de AceXR, y un stage no listado cuenta como velocidad. Estadísticas semanales lun–dom de Nexo, los lunes ~7:15 AM PT. Actualizado: ' + esc(updated) + " (PT).</p>";
+    html += '<p class="sources">Fuentes: resultados de AceXR de Calibre (daily-results.jsonl, cada noche ~11:30 PM PT); tipo de stage según Calibre (stage-types.json): es criterio del coach, no un dato de AceXR, y un stage no listado cuenta como velocidad. Estadísticas semanales lun–dom de Nexo, los lunes ~7:15 AM PT. Actualizado: ' + esc(updated) + " (PT).</p>";
     html += "</section>";
     return html;
   }
@@ -654,15 +581,13 @@
       state.viewDate = data.latest_date || (days[0] && days[0].date) || "";
     }
     var day = days.filter(function (d) { return d.date === state.viewDate; })[0] || null;
-    var shownStatus = statusFor(data, state.viewDate, day);
-    var rule = precisionDay(state.viewDate, shownStatus);
+    var rule = precisionDay(state.viewDate);
     var updated = data.updated_at ? fmtDay(data.updated_at.slice(0, 10)) + " · " + data.updated_at.slice(11, 16) + " PT" : "—";
     var html = '<header class="mast"><div><p class="eyebrow">Juan Manuel Vega</p><h1>Obsidian Arc <span>AceXR</span></h1>';
     html += '<p class="lede">Daily Tracker · registro de Calibre, 14–17 dic 2026</p>';
     html += '<nav class="jump"><a href="#dia">Día</a><a href="#historico">Histórico</a></nav></div>';
     html += '<p class="updated">Actualizado<br>' + esc(updated) + "</p></header>";
     html += '<div class="rule" aria-hidden="true"><span></span><span></span></div>';
-    html += pulsoCard(data, day, state.viewDate);
     html += '<section id="dia"><div class="section-head"><h2>AceXR · Daily challenges</h2>';
     html += "<p>" + esc((state.viewDate === todayISO() ? "Hoy" : "Día mostrado") + ": " + fmtDay(state.viewDate) + " · mejor intento por stage. Registro de Calibre.") + "</p></div>";
     html += '<div class="daybar" role="tablist" aria-label="Día a mostrar">';
@@ -677,7 +602,7 @@
     if (state.viewDate !== todayISO()) {
       html += '<p class="timing">' + esc("Mostrando " + fmtDay(state.viewDate) + (rule.restricted ? " · ese día era solo precisión (" + rule.reasons.join(" · ") + ")" : "") + ".") + "</p>";
     }
-    html += calloutHtml(state.viewDate, shownStatus);
+    html += calloutHtml(state.viewDate);
     html += kpis(day);
     if (day && day.best.length) {
       html += '<div class="cards">';

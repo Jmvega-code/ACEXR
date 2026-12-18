@@ -4,7 +4,7 @@ Sitio estático del seguimiento diario de AceXR de Juan Manuel Vega. Se abre en 
 
 **Publicación:** [https://jmvega-code.github.io/ACEXR/](https://jmvega-code.github.io/ACEXR/)
 
-El aspecto y el comportamiento replican la sección AceXR de la Page *Obsidian Arc — Seguimiento Diario* (`StageMiniMap`, tarjetas de stage, escala oficial de Ace Score y aviso de Pulso). La interfaz está en español. No usa emojis.
+El aspecto y el comportamiento replican la sección AceXR de la Page *Obsidian Arc — Seguimiento Diario* (`StageMiniMap`, tarjetas de stage, escala oficial de Ace Score y aviso de días de precisión). La interfaz está en español. No usa emojis.
 
 ## 1. Arquitectura y visión general
 
@@ -31,7 +31,6 @@ AceXR (portal, cuenta de Juan)
         │  Calibre, cada noche ~11:30 PM PT
         ▼
 daily-results.jsonl ──┐
-daily-status.jsonl ───┤  Pulso, tras cada check-in
 stage-types.json ─────┼─► scripts/build_acexr_page_data.py ─► data/acexr_daily.json
 stage-metadata.json ──┤                                              │
 stage-maps.json ──────┘                                              ▼
@@ -69,18 +68,9 @@ Dueño: **Calibre**. Una línea JSON por intento.
 
 Si apareciera `rpe`, el builder lo ignora. El RPE vive solo en Pulso.
 
-### `data/daily-status.jsonl`
+### Datos de Pulso
 
-Dueño: **Pulso**. Una línea por día. Única fuente de RPE y dolor.
-
-| Campo | Significado |
-|---|---|
-| `date` | `AAAA-MM-DD` |
-| `session` | `heavy_squat`, `light_bench_run`, `heavy_pull`, `run`, `heavy_bench`, `light_legs_run`, `rest`, `skipped` |
-| `rpe` | 1–10, decimales permitidos, o `null` |
-| `pain` | 0–10, o `null` |
-
-No hay datos de Health.
+Este repositorio es público y no incluye `daily-status.jsonl` (sesión, RPE y dolor). El builder se ejecuta aquí siempre con `--no-status`: `status` queda a `null` y `status_days` vacío. Un test falla si esos datos vuelven a aparecer.
 
 ### `data/stage-types.json`
 
@@ -137,10 +127,10 @@ Payload derivado. No es fuente de verdad. Lo genera el builder y lo consume `app
     {
       "date": "AAAA-MM-DD",
       "best": [ { "challenge": "", "ace_score": 0, "hit_factor": 0, "time_s": 0, "points": 0, "shots": 0, "attempts": 0, "pb": false, "type": "speed", "avg_ace_score": 0, "hist_best_ace": 0, "pct_of_pb": 0, "level_vs_pb": "", "attempt_scores": [], "gold_threshold": 0, "creator": "", "description": "", "coach_note": "", "sample_accuracy_pct": 0, "sample_precision_pct": 0, "sample_speed": 0 } ],
-      "status": { "session": "", "rpe": 0, "pain": 0 }
+      "status": null
     }
   ],
-  "status_days": [ { "date": "", "session": "", "rpe": 0, "pain": 0 } ],
+  "status_days": [],
   "stages": [ { "challenge": "", "type": "", "best_ace": 0, "median_ace_30d": 0, "best_ace_30d": 0, "last_ace": 0, "last_date": "", "days_played": 0, "days_played_30d": 0, "trend_30d": [] } ],
   "stage_maps": { "<challenge>": { } },
   "stage_types_loaded": true,
@@ -335,21 +325,11 @@ Cada tarjeta, de mejor Ace a peor, lleva:
 
 Un stage de velocidad en un día restringido se anota `Velocidad · en día de precisión`. No se bloquea ni se marca en rojo.
 
-### Preparación (Pulso)
+### Días de precisión
 
-La tarjeta de arriba lee `status` del día mostrado y, si ese día no tiene línea, el último `status_days`. En este corte el último registro es el **16 dic**: pull pesado, RPE 7,5, dolor 0/10. El 17 dic no tiene línea de Pulso.
+El aviso sigue el plan semanal: miércoles (pull pesado) y viernes (banca pesada), solo precisión. El resto, sin restricción. La regla completa, con RPE, dolor y sesión hecha, solo se aplica en la Page privada (ADR §4.6).
 
-La regla, en este orden (ADR §4.6):
-
-1. `pain > 3` o `rpe >= 9` → solo precisión. También en `rest` y `skipped`.
-2. Si no, miércoles con `heavy_pull` o viernes con `heavy_bench` → solo precisión. No aplica en `rest` ni `skipped`. Sin línea de Pulso, la regla 2 usa el plan (miércoles = pull pesado, viernes = banca pesada) y el texto dice «según el plan».
-3. En el resto, sin restricción.
-
-El aviso usa el texto de Calibre: «Hoy solo precisión.» si el día mostrado es hoy en el calendario del navegador, y «Solo precisión el &lt;día&gt;.» si es otro día. Siempre: «Mejor antes de entrenar o ~2 h después.»
-
-El 16 dic cae en la regla 2 (miércoles de pull pesado). El 14, el 15 y el 17 no tienen restricción.
-
-Más abajo, «AceXR · Histórico y tendencias» lista los 15 stages del payload, la tendencia de 30 días y los últimos días con sesión, RPE, dolor, stages y mejor Ace.
+Más abajo, «AceXR · Histórico y tendencias» lista los 15 stages del payload, la tendencia de 30 días y los últimos días con stages y mejor Ace.
 
 ## 7. Despliegue y actualización
 
@@ -392,12 +372,12 @@ Abre [http://127.0.0.1:8765/ACEXR/](http://127.0.0.1:8765/ACEXR/).
 
 ### Regenerar `acexr_daily.json`
 
-Tras una noche nueva de Calibre y un check-in de Pulso, con los JSONL ya actualizados en `data/`:
+Tras una noche nueva de Calibre, con `daily-results.jsonl` ya actualizado en `data/`:
 
 ```bash
 python3 scripts/build_acexr_page_data.py \
   --results data/daily-results.jsonl \
-  --status data/daily-status.jsonl \
+  --no-status \
   --types data/stage-types.json \
   --metadata data/stage-metadata.json \
   --maps data/stage-maps.json \
