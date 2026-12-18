@@ -1,6 +1,8 @@
 import datetime as dt
 import json
 import os
+from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,20 +17,25 @@ def data(name):
     return os.path.join(DATA, name)
 
 
+def original_rows():
+    # Estas cifras de referencia no cambian al añadir días al registro vivo.
+    with open(data("daily-results.jsonl"), encoding="utf-8") as fh:
+        return [r for r in map(json.loads, filter(str.strip, fh)) if "2026-12-14" <= r["date"] <= "2026-12-17"]
+
+
 def build(rows=None, **kw):
-    path = data("daily-results.jsonl")
-    if rows is not None:
-        tmp = tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8")
-        tmp.write("\n".join(json.dumps(r) for r in rows))
-        tmp.close()
-        path = tmp.name
-    try:
-        return B.build(path, "", data("stage-types.json"), "/nope",
-                       history_paths=kw.pop("history", []), images_path="/nope",
-                       metadata_path=data("stage-metadata.json"), maps_path=data("stage-maps.json"), **kw)
-    finally:
-        if rows is not None:
-            os.unlink(path)
+    if rows is None:
+        rows = original_rows()
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp, "scores.jsonl")
+        path.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+        return B.build(path, history_paths=kw.pop("history", []), **kw)
+
+
+def scores_csv(tmp, rows, name="scores.csv"):
+    path = Path(tmp, name)
+    path.write_text("Stage,Series,Ace Score,Scored At\n" + "\n".join(rows), encoding="utf-8")
+    return path
 
 
 def card(out, date, name):
@@ -44,6 +51,38 @@ class BuilderTest(unittest.TestCase):
     def test_conserva_pb_antiguo_sin_csv(self):
         b = card(build(), "2026-12-16", "Tim Herron Bill Drill")
         self.assertEqual((b["hist_best_ace"], b["hist_attempts"], b["pct_of_pb"]), (255.84, 100, 92.5))
+
+    def test_tabla_y_tarjetas_comparten_pb_y_no_se_recortan_stages(self):
+        out = build()
+        cards = [b for d in out["days"] for b in d["best"]]
+        stages = {s["challenge"]: s for s in out["stages"]}
+        self.assertEqual(set(stages), {b["challenge"] for b in cards})
+        self.assertEqual(sum(not s["match_total"] for s in stages.values()), 26)
+        self.assertEqual(sum(s["match_total"] for s in stages.values()), 2)
+        self.assertEqual(stages["Evil Turkey"]["best_ace"], 127.04)
+        for b in cards:
+            self.assertEqual(stages[b["challenge"]]["best_ace"], b["hist_best_ace"], b["challenge"])
+        counts = {b["challenge"]: b["hist_attempts"] for b in cards if not b["match_total"]}
+        self.assertEqual(sum(counts.values()), 714)
+
+    def test_pb_del_dia_y_nivel_vs_pb_actual(self):
+        out = build()
+        b = card(out, "2026-12-15", "Steel Challenge")
+        self.assertTrue(b["pb"])
+        self.assertEqual((b["ace_score"], b["hist_best_ace"], b["pct_of_pb"]), (110.35, 114.26, 96.6))
+        self.assertEqual(b["level_vs_pb"], "Alto (90–97% PB)")
+        for day in out["days"]:
+            for item in day["best"]:
+                if (item["level_vs_pb"] or "").startswith("Pico"):
+                    self.assertGreaterEqual(item["pct_of_pb"], 98)
+
+    def test_todos_los_intentos_en_orden_a_dos_decimales(self):
+        rows = original_rows()
+        b = card(build(reversed(rows)), "2026-12-17", "V Crown (Right)")
+        expected = [round(r["value"], 2) for r in rows if r["challenge"] == "V Crown (Right)"]
+        self.assertEqual(len(expected), 38)
+        self.assertEqual(b["attempt_scores"], expected)
+        self.assertEqual(b["attempts"], len(expected))
 
     def test_totales_de_match_y_pb_sin_marcar(self):
         out = build()
@@ -64,31 +103,105 @@ class BuilderTest(unittest.TestCase):
         self.assertFalse(card(out, "2026-12-20", "Tim Herron Bill Drill")["pb"])
         self.assertTrue(card(out, "2026-12-21", "Tim Herron Bill Drill")["pb"])
 
-    def test_csv_sustituye_a_la_linea_base(self):
+    def test_csv_parcial_no_descarta_la_linea_base_ni_inventa_pb(self):
+        name = "Tim Herron Bill Drill"
+        for lines in (
+            [f'{name},,200,"11/1/2026, 10:00 AM"'],
+            [f"{name},,171.2432,2026-12-16T14:48:00-08:00"],
+        ):
+            with self.subTest(lines=lines), tempfile.TemporaryDirectory() as tmp:
+                out = build(history=[scores_csv(tmp, lines)])
+                b = card(out, "2026-12-16", name)
+                self.assertEqual((b["hist_attempts"], b["hist_best_ace"], b["pb"]), (100, 255.84, False))
+
+    def test_csv_parcial_anade_solo_filas_nuevas_posteriores_al_corte(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = os.path.join(tmp, "scores.csv")
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write('Stage,Series,Ace Score,Scored At\nTim Herron Bill Drill,,200,"11/1/2026, 10:00 AM"\n')
-            b = card(build([row("2026-12-20", "Tim Herron Bill Drill", 210)], history=[path]), "2026-12-20", "Tim Herron Bill Drill")
-        self.assertEqual((b["hist_attempts"], b["hist_best_ace"], b["pb"]), (2, 210, True))
+            path = scores_csv(tmp, [
+                "Evil Turkey,,30,2026-12-01T09:00",
+                "Evil Turkey,,140,2026-12-14T10:00",
+                "Evil Turkey,,68.13,2026-12-15T20:34",
+            ])
+            out = build(history=[path])
+        b = card(out, "2026-12-15", "Evil Turkey")
+        self.assertEqual((b["hist_attempts"], b["hist_best_ace"], b["hist_prior_attempts"]), (34, 140, 33))
+        self.assertEqual(next(s for s in out["stages"] if s["challenge"] == "Evil Turkey")["best_ace"], 140)
+
+    def test_csv_completo_verifica_fecha_cantidad_suma_y_maximo(self):
+        rows = [row("2026-12-15", "Demo", 95)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "baseline.json")
+            base = {"attempts": 2, "sum_ace": 150, "best_ace": 100}
+            path.write_text(json.dumps({"before": "2026-12-14", "stages": {"Demo": base}}))
+            for old in ([50, 100], [45, 100], [30, 120]):
+                with self.subTest(old=old):
+                    csv = scores_csv(tmp, [f"Demo,,{ace},2026-12-13T10:0{i}" for i, ace in enumerate(old)])
+                    b = card(build(rows, history=[csv], baseline_path=path), "2026-12-15", "Demo")
+                    self.assertEqual((b["hist_attempts"], b["hist_avg_ace"], b["hist_best_ace"], b["pb"]),
+                                     (3, 81.67, 100, False))
+
+    def test_csv_completo_recupera_maximo_desconocido_y_deduplica_exportaciones(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "baseline.json")
+            path.write_text(json.dumps({"before": "2026-12-14", "stages": {
+                "Demo": {"attempts": 3, "sum_ace": 240, "best_ace": None},
+            }}))
+            lines = ['Demo,,70,"12/10/2026, 10:00 AM"'] * 2 + ["Demo,,100,2026-12-11T09:00"]
+            exports = [scores_csv(tmp, lines, "a.csv"), scores_csv(tmp, lines, "b.csv")]
+            out = build([row("2026-12-15", "Demo", 110)], history=exports, baseline_path=path)
+        b = card(out, "2026-12-15", "Demo")
+        self.assertEqual((b["hist_attempts"], b["hist_avg_ace"], b["pb"]), (4, 87.5, True))
 
     def test_no_pierde_dias(self):
-        base = [json.loads(l) for l in open(data("daily-results.jsonl"), encoding="utf-8") if l.strip()]
+        base = original_rows()
         src = sorted({r["date"] for r in base})
         rows = []
-        for i in range(30):
+        for i in range(90):
             d = (dt.date(2026, 12, 14) + dt.timedelta(days=i)).isoformat()
             rows += [dict(r, date=d, scored_at=d + r["scored_at"][10:]) for r in base if r["date"] == src[i % 4]]
-        self.assertEqual(len(build(rows)["days"]), 30)
-        self.assertLess(len(build(rows, max_bytes=55000)["days"]), 30)
+        self.assertEqual(len(build(rows)["days"]), 90)
+        self.assertLess(len(build(rows, max_bytes=55000)["days"]), 90)
 
     def test_no_publica_datos_de_pulso(self):
         self.assertFalse(os.path.exists(data("daily-status.jsonl")))
         for name in ("acexr_daily.json", "acexr_local.js"):
             with open(data(name), encoding="utf-8") as fh:
                 text = fh.read()
-            for word in ('"rpe"', '"pain"', '"session"'):
+            for word in ('"rpe"', '"pain"', '"session"', '"status"', '"status_days"', '"weekly"',
+                         '"sources"', '"image_ref"', '"source_url"', '"local_file"', '/workspace/'):
                 self.assertNotIn(word, text, "%s: regenera con --no-status" % name)
+
+    def test_cli_publica_solo_datos_permitidos_sin_no_status(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            status = Path(tmp, "daily-status.jsonl")
+            status.write_text('{"date":"2026-12-17","session":"privado","pain":5,"rpe":8}')
+            Path(tmp, "2026-W51.md").write_text("resumen privado")
+            out, local = Path(tmp, "daily.json"), Path(tmp, "local.js")
+            subprocess.run([sys.executable, "-B", B.__file__, "--status", status, "--weekly", tmp,
+                            "--out", out, "--local-out", local], check=True, capture_output=True)
+            text = out.read_text(encoding="utf-8")
+            self.assertEqual(local.read_text(encoding="utf-8"), 'window.ACEXR_LOCAL={"daily":' + text + '};\n')
+            self.assertNotIn("privado", text)
+            payload = json.loads(text)
+            self.assertEqual(set(payload), {"days", "photos", "stages", "stage_maps",
+                                            "stage_types_loaded", "updated_at", "latest_date"})
+            self.assertTrue(all(set(day) == {"date", "best"} for day in payload["days"]))
+
+    def test_fotos_publicas_sin_rutas(self):
+        photos = build()["photos"]
+        self.assertIn("The Pendulum (Best 4 of 5)", photos)
+        for key, name in photos.items():
+            self.assertEqual(key, key.strip())
+            self.assertNotRegex(name, r"[/\\]")
+            self.assertTrue(Path(ROOT, "images", name).is_file(), name)
+        self.assertEqual(B.public_photos({" Demo ": {"local_file": r"C:\files\img.JPG"}}),
+                         {"Demo": "img.JPG"})
+
+    def test_json_versionado_corresponde_a_las_fuentes(self):
+        saved = json.loads(Path(data("acexr_daily.json")).read_text(encoding="utf-8"))
+        regenerated = B.build()
+        saved.pop("updated_at")
+        regenerated.pop("updated_at")
+        self.assertEqual(saved, regenerated, "Regenera los datos con python3 scripts/build_acexr_page_data.py")
 
     def test_datos_locales_iguales_al_json(self):
         with open(data("acexr_daily.json"), encoding="utf-8") as fh:

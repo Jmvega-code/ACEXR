@@ -1,25 +1,48 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#090a0d" />
+    <meta name="theme-color" content="#0c0e0f" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="Obsidian Arc · AceXR Daily Tracker de Juan Manuel Vega. Resultados diarios, umbral Gold y planos cenitales." />
+    <title>AceXR · Obsidian Arc</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 38'%3E%3Cpath fill='%23ccff48' d='M0 36 18 2h7L8 36zm13 0 14-27 14 27H26l-3-6h7l-3-7-7 13z'/%3E%3C/svg%3E"
+    />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="AceXR" />
-    <title>Obsidian Arc · AceXR</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23090a0d' width='32' height='32'/%3E%3Cpath d='M6 8h20M6 24h20M8 8v16M24 8v16' fill='none' stroke='%23e2c56d' stroke-width='1.4'/%3E%3C/svg%3E" />
+    <meta
+      name="description"
+      content="Sesiones de AceXR, récords, tendencias y catálogo de stages de Obsidian Arc."
+    />
     <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
   </head>
   <body>
-    <div id="app" class="app">
-      <p class="loading">Cargando el registro de AceXR…</p>
-    </div>
-    <noscript>
-      <p class="loading">Esta página necesita JavaScript para leer <code>data/acexr_daily.json</code>.</p>
-    </noscript>
-    <script src="./app.js" defer></script>
+    <a href="#main" class="skip">Saltar al contenido</a>
+    <header class="mast">
+      <div class="wrap header-inner">
+        <div class="identity">
+          <svg class="brand" viewBox="0 0 48 42" aria-hidden="true">
+            <path d="M0 40 20 2h8L8 40zm13 0 17-32 17 32H30l-4-7h9l-5-10-9 17z" fill="currentColor" />
+          </svg>
+          <div class="word">ACE<span>XR</span></div>
+          <span class="byline">Obsidian<br />Arc</span>
+        </div>
+        <nav id="nav" aria-label="Principal"></nav>
+        <div class="tools">
+          <div id="datePicker"></div>
+          <button class="square" id="theme" aria-label="Cambiar color" type="button"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main" tabindex="-1">
+      <p class="nothing" role="status">Cargando el registro de AceXR…</p>
+    </main>
+    <noscript>Activa JavaScript para consultar tus resultados.</noscript>
+    <footer class="wrap"><span>OBSIDIAN ARC &nbsp; / &nbsp; ACEXR</span><span id="stamp"></span></footer>
+    <dialog id="detail" aria-labelledby="modal-title"></dialog>
+    <div id="live" class="sr" aria-live="polite"></div>
   </body>
 </html>

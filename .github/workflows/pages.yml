@@ -1,42 +1,86 @@
-name: Deploy GitHub Pages
+name: Validar ACEXR y publicar en Pages
 
 on:
+  pull_request:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: acexr-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  validate:
+    name: Datos, sitio estático y navegador
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Validar los datos y montar el sitio público
+        run: |
+          node --check app.js
+          python3 -m unittest discover -s tests -v
+          python3 scripts/assemble_site.py
+      - name: Probar el panel en Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.0
+          npx playwright install --with-deps chromium
+          node tests/smoke.cjs
+      - name: Subir únicamente el sitio validado
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+          include-hidden-files: true # .nojekyll
+
+  pages:
+    name: Comprobar el origen de Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl -sS -o pages.json -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          if [[ "$status" == 200 ]] && jq -e '.build_type == "workflow"' pages.json >/dev/null; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$status" == 404 || "$status" == 200 ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            msg="Publicación omitida. Selecciona Settings → Pages → Source → GitHub Actions y vuelve a ejecutar el flujo en main."
+            echo "::warning::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::No se pudo consultar GitHub Pages (HTTP $status)."
+            exit 1
+          fi
+
   deploy:
+    name: Publicar en GitHub Pages
+    needs: [validate, pages]
+    if: needs.pages.outputs.ready == 'true'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Assemble site
-        run: |
-          mkdir -p _site
-          cp -a index.html styles.css app.js .nojekyll README.md data images docs scripts _site/
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
