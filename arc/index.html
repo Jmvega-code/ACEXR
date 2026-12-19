@@ -3984,9 +3984,9 @@ for (const x of carreras) {
   a.runDone = true;
 }
 for (const a of Object.values(HIST)) {
-  const names = a.exercises.map((e) => e.name), main = ["Sentadilla", "Peso muerto", "Press banca", "Dominadas"].filter((x) => names.includes(x));
+  const names = [...new Set(a.exercises.map((e) => e.name))], main = ["Sentadilla", "Peso muerto", "Press banca", "Dominadas"].filter((x) => names.includes(x));
   if (main.length === 1 && names.some((x) => x.startsWith("Remo"))) main.push("Remo");
-  a.title = a.type === "run" ? "Carrera" : (main.length ? main.slice(0, 2) : names.slice(0, 2)).join(" y ") || "Bici";
+  a.title = a.type === "run" ? "Carrera" : (main.length && names.length > 2 ? main.slice(0, 2) : names.slice(0, 2)).join(" y ") || "Bici";
 }
 let today = dateNow();
 const HISTDATES = Object.keys(HIST).sort();
