@@ -73,7 +73,14 @@ def arc_files(root):
     for name, fields in CAMPOS.items():
         if any(set(row) - fields for row in datos[name]):
             raise ValueError(f"arc/datos.js lleva campos no previstos en {name}.")
-    return set(ARC)
+    html = (root / "arc/index.html").read_text(encoding="utf-8")
+    belt = re.search(r'^const beltPhotoWeights = new Set\((\[[0-9, ]+\])\);$', html, re.M)
+    if "beltPhotoWeights" in html and not belt:
+        raise ValueError("No se pudo leer el registro de fotos de lastre de Arc.")
+    weights = json.loads(belt[1]) if belt else []
+    if len(set(weights)) != len(weights) or any(not 0 < lb <= 150 or lb % 5 for lb in weights):
+        raise ValueError("Pesos de lastre no válidos.")
+    return ARC | {f"arc/lastre-{lb:03d}.webp" for lb in weights}
 
 
 def versioned_arc(root):

@@ -107,6 +107,21 @@ class SiteTest(unittest.TestCase):
         html = (self.root / "_site/arc/index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r'"\./datos\.js\?v=[0-9a-f]{12}"')
 
+    def test_arc_publica_exactamente_las_fotos_de_lastre_registradas(self):
+        self.arc()
+        self.write("arc/index.html", '<script src="./datos.js"></script>\n'
+                   'const beltPhotoWeights = new Set([5, 35]);')
+        self.write("arc/lastre-005.webp", "demo")
+        self.write("arc/lastre-035.webp", "demo")
+        self.write("arc/lastre-010.webp", "no publicar")
+        self.assertEqual(self.build(), len(self.assets) + 7)
+        self.assertTrue((self.root / "_site/arc/lastre-005.webp").exists())
+        self.assertTrue((self.root / "_site/arc/lastre-035.webp").exists())
+        self.assertFalse((self.root / "_site/arc/lastre-010.webp").exists())
+        (self.root / "arc/lastre-035.webp").unlink()
+        with self.assertRaises(ValueError):
+            self.build()
+
     def test_arc_bloquea_campos_no_previstos(self):
         self.arc(notas="demo")
         with self.assertRaises(ValueError):
