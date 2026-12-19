@@ -4345,7 +4345,7 @@ function summary(a) {
  <div class="eyebrow">${icon("check", 16)} ${a.imported ? "En Vega Brain" : "Sesión guardada"} · ${short(a.date)}</div>
  <h1>${a.title}</h1>${peakTag(a)}
  <div class="facts">${facts}</div>
- ${local ? btn("share", icon("list", 18) + "Pasar a Pulso", "ghost wide") : ""}
+ ${local ? btn("share", icon("list", 18) + "Importar", "ghost wide") : ""}
  </section>
  <section class="panel scores"><div class="section-title"><h2>¿Cómo fue?</h2>${icon("pulse")}</div>
  ${local ? `<p class="note">${a.rpe === 8 && !a.pain ? "RPE 8 y dolor 0 por defecto. Cámbialos solo si fueron distintos." : "Esfuerzo y dolor actualizados."}</p>${rating(a, "rate")}` : `<div class="facts">${fact("Esfuerzo · RPE", a.rpeText || "Sin anotar") + fact("Dolor", score(a.pain))}</div>`}</section>
@@ -4360,7 +4360,7 @@ const PLAN_START = "2026-12-14";
 function shareText(a) {
   const plain = (kind, x) => loadText(kind, x).replace(/<\/?small>/g, "");
   return [
-    `Pulso, apunta este entreno del ${a.date} en Vega Brain:`,
+    `Apunta este entreno del ${a.date} en Vega Brain:`,
     ...a.exercises.flatMap((e) => {
       const ok = { ...e, sets: e.sets.filter((x) => x.done) };
       const warm = ok.sets.filter((x) => x.warm).map((x) => `${x.reps} a ${x.lb} lb`).join(", ");
@@ -4760,7 +4760,7 @@ document.addEventListener("click", (ev) => {
     case "info":
       showSheet(
         "Obsidian Arc",
-        `<p>El historial sale de Vega Brain: ${sesiones.length} sesiones y ${carreras.length} carreras, hasta el ${short(HISTDATES.at(-1))}.</p><p>Lo que marcas aquí se guarda solo en este dispositivo. Para que llegue a Vega Brain, usa «Pasar a Pulso» al terminar.</p>
+        `<p>El historial sale de Vega Brain: ${sesiones.length} sesiones y ${carreras.length} carreras, hasta el ${short(HISTDATES.at(-1))}.</p><p>Lo que marcas aquí se guarda solo en este dispositivo. Para que llegue a Vega Brain, usa «Importar» al terminar.</p>
    <p>Si no cambias nada, queda RPE 8 y dolor 0.</p>${btn("askReset", icon("restart") + "Borrar lo marcado aquí", "ghost wide")}`,
       );
       return;
@@ -4780,7 +4780,7 @@ document.addEventListener("click", (ev) => {
       showSheet("Reglas de tiro", "<p><b>Solo precisión</b> si el dolor pasa de 3 o el esfuerzo (RPE) es 9 o más.</p><p><b>El reto que toque</b> el resto de días, también con banca o tirón pesados: lo elige AceXR.</p><p class='note'>Es solo un consejo. Decides tú.</p>");
       return;
     case "share":
-      showSheet("Pasar a Pulso", `<p class="note">Copia este texto y pégaselo a Pulso.</p><textarea id="shareText" readonly rows="9">${shareText(a)}</textarea>${btn("copy", icon("check") + "Copiar", "primary")}`);
+      showSheet("Importar", `<p class="note">Copia este texto y pégaselo a Claude.</p><textarea id="shareText" readonly rows="9">${shareText(a)}</textarea>${btn("copy", icon("check") + "Copiar", "primary")}`);
       return;
     case "copy": {
       const box = $("#shareText");
