@@ -2016,7 +2016,7 @@ body:has(dialog[open]) {
 .lasttimes span, .lastline { color: #a9b3bc; }
 .lastline { font-size: 14px; margin: 4px 0 12px; }
 .tip { margin: 12px 2px; }
-.rows.locked { pointer-events: none; }
+.rows .exercise[aria-pressed=true] .desc strong{color:#bcfa50}.rows .exercise[aria-pressed=true] .avatar{box-shadow:0 0 0 2px #bcfa50}.hero.preview h2{font-size:clamp(26px,8.5vw,43px);overflow-wrap:anywhere;max-width:5.6em}
 .gearBtn { display: block; width: 100%; padding: 0; background: none; border: 0; min-height: 0; }
 .gearBtn { overflow: hidden; }
 .gearBtn .gear { display: block; width: 205px; height: 166px; margin: -10px auto -8px; }
@@ -4128,6 +4128,9 @@ function seriesProgress(list, small = false) {
   const percent = (100 * list.filter((s) => s.done).length) / list.length;
   return `<span class="${css} continuous" aria-hidden="true"><i style="width:${percent}%" class="lit"></i></span>`;
 }
+function picked(a) {
+  return sc.preview?.day===a.date && a.exercises[sc.preview.index]?.name===sc.preview.name ? sc.preview.index : undefined;
+}
 function exRows(a) {
   return a.exercises
     .map((e, i) => {
@@ -4137,7 +4140,7 @@ function exRows(a) {
       return btn(
         "exercise:" + i,
         `<span class="avatar">${portrait(musclesOf(e.name))}</span><span class="desc"><strong>${e.name}</strong><span>${same ? work.length + " × " + (next.reps ?? "?") : repsText(next)} · ${e.unset === "none" ? "peso por decidir" : loadText(e.kind, next)}</span>${warm ? `<span>${warm} de calentamiento</span>` : ""}</span><span class="rowstats">${complete === e.sets.length ? icon("check", 19) : complete + "/" + e.sets.length}${seriesProgress(e.sets, true)}</span>`,
-        "exercise " + (complete === e.sets.length ? "complete" : ""),
+        "exercise " + (complete === e.sets.length ? "complete" : ""), "", 'aria-pressed="'+(picked(a)===i)+'"',
       );
     })
     .join("");
@@ -4194,12 +4197,14 @@ function kitHero(a,e){
 function hero(a) {
   if(a.type==="rest") return `<section class="hero panel rest echoDay"><div class="heroText"><div class="chip">${icon("moon",18)} Pausa</div><h2>Descanso</h2><p>Echo manda.</p></div><div class="echoDog" role="img" aria-label="Echo descansando en el sofá"></div></section>`;
   if(a.type==="run") return kitHero(a);
-  const active=a.exercises.find(e=>e.sets.some(x=>!x.done))||a.exercises[0];
+  const selected=a.exercises[picked(a)];
+  const active=selected||a.exercises.find(e=>e.sets.some(x=>!x.done))||a.exercises[0];
   if(active?.sets.length && (pull(active)||active.kind==="db")) return kitHero(a,active);
+  if(selected) a={...a,title:selected.name,exercises:[selected],runLabel:""};
   const lifting = a.type === "strength", barEx = a.exercises.find((e) => e.kind === "bar"), peak = peakOf(a), first = barEx && barEx.unset !== "none" && peak && { lb: peak.lb };
   const art = first ? gear(first.lb) : lifting ? icon("bar", 150) : a.type === "run" ? runner() : icon("moon", 138);
   const sub = lifting ? (a.runLabel ? "Y " + a.runLabel.toLowerCase() : "") : a.type === "run" ? "Distancia libre" : a.sub || "Día libre";
-  return `<section class="hero panel ${a.type}"><div class="design">${art}</div><div class="heroText">
+  return `<section class="hero panel ${a.type}${selected?" preview":""}"><div class="design">${art}</div><div class="heroText">
  <div class="chip">${icon(lifting ? "bar" : a.type === "run" ? "run" : "moon", 18)} ${lifting ? "Fuerza" : a.type === "run" ? "Carrera" : "Pausa"}</div>
  <h2>${a.title.replace(" ", "<br>")}</h2>${peakTag(a)}<p>${sub}</p></div>
  ${first ? btn("mount", icon("plates", 18) + "Ver discos", "weightTag", "Ver el montaje de " + weight(first.lb)) : ""}</section>`;
@@ -4218,7 +4223,7 @@ function home() {
  ${a.started ? `<div class="progressline">${lifting ? done(a) + " de " + sets(a).length + " series" : clock(a.seconds)} · En curso</div>` : ""}
  <div class="main-cta">${btn(action, icon(action === "start" ? "play" : "week", 18) + label, "primary")}</div>
  </section>
- <section class="plan panel">${lifting ? `<div class="section-title"><h2>Ejercicios</h2>${a.exercises.some((e) => e.kind === "bar") ? btn("mount", icon("plates", 18) + " Discos", "mini") : ""}</div><div class="rows ${future ? "locked" : ""}">${exRows(a)}</div>${planNote(a)}${lastTimes(a)}` : a.type === "run" ? runPlan(a) : restPlan(a)}
+ <section class="plan panel">${lifting ? `<div class="section-title"><h2>Ejercicios</h2>${a.exercises.some((e) => e.kind === "bar") ? btn("mount", icon("plates", 18) + " Discos", "mini") : ""}</div><div class="rows">${exRows(a)}</div>${planNote(a)}${lastTimes(a)}` : a.type === "run" ? runPlan(a) : restPlan(a)}
  </section>
  ${lifting && a.runLabel ? runCard(a) : ""}
  ${adviceTeaser(a)}
@@ -4694,6 +4699,7 @@ function finish(finishedAt = Date.now(), early = false) {
   sc.aimDay = a.date;
 }
 function selectDate(d) {
+  sc.preview=null;
   sc.day = d;
   sc.working = false;
   sc.running = false;
@@ -4839,11 +4845,13 @@ document.addEventListener("click", (ev) => {
       top = true;
       break;
     case "exercise":
-      start(k);
+      if(!a.exercises[k]) return;
+      sc.preview={day:a.date,index:k,name:a.exercises[k].name};
       top = true;
       break;
     case "start":
-      start();
+      start(picked(a));
+      sc.preview=null;
       top = true;
       break;
     case "addSet":
@@ -4905,7 +4913,7 @@ document.addEventListener("click", (ev) => {
     case "mount":
       if (a.imported) return;
       if (!sc.working) {
-        sc.ex = a.exercises.findIndex((e) => e.kind === "bar");
+        sc.ex = a.exercises[picked(a)]?.kind==="bar" ? picked(a) : a.exercises.findIndex((e) => e.kind === "bar");
         sc.set = Math.max(0, (sc.ex < 0 ? [] : a.exercises[sc.ex].sets).findIndex((x) => !x.warm && !x.done));
       }
       draftLb = currentSet().lb;
