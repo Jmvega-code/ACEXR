@@ -4495,22 +4495,48 @@ function dial([, , big, small, lit]) {
 const aimBase = () => get(sc.aimDay || today);
 // El panel de AceXR se monta una vez y se conserva, para no perder la sesión elegida.
 let aceHost;
-function placeAce() {
-  const slot = $("#aceSlot");
-  if (!slot) return;
-  if (!aceHost) {
-    aceHost = document.createElement("section");
-    aceHost.id = "acexr";
-    aceHost.setAttribute("aria-label", "AceXR");
-    const root = aceHost.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${ACE.css}
+function mountAce() {
+  const host = document.createElement("section");
+  host.id = "acexr";
+  host.setAttribute("aria-label", "AceXR");
+  const root = host.attachShadow({ mode: "open" });
+  // El margen de la isla del iPhone ya lo pone la cabecera de Arc: aquí dejaría un hueco.
+  root.innerHTML = `<style>${ACE.css}
 .cuerpo { background: none; --edge: 18px; }
-.cuerpo .mast { position: static; background: none; border: 0; }
+.cuerpo .mast { position: static; background: none; border: 0; padding-top: 0; }
 .cuerpo #theme, .cuerpo .byline { display: none; }
 </style><div class="cuerpo">${ACE.html}</div>`;
-    slot.replaceWith(aceHost);
-    montarAceXR(root, ACE.daily, ACE.fotos, () => aceHost.scrollIntoView({ block: "start" }));
-  } else slot.replaceWith(aceHost);
+  montarAceXR(root, ACE.daily, ACE.fotos, () => host.scrollIntoView({ block: "start" }));
+  return host;
+}
+function placeAce() {
+  const slot = $("#aceSlot");
+  if (slot) slot.replaceWith((aceHost ||= mountAce()));
+}
+// En la web, los datos salen de la página de AceXR, que está al lado. La copia de dentro queda para cuando no hay conexión.
+let aceAsked = 0;
+async function refreshAce() {
+  if (!location.protocol.startsWith("http") || Date.now() - aceAsked < 6e5) return;
+  aceAsked = Date.now();
+  const before = [ACE.daily, ACE.fotos], old = aceHost;
+  try {
+    const r = await fetch("../data/acexr_daily.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error("AceXR " + r.status);
+    const d = await r.json();
+    const newer = d.latest_date > ACE.daily.latest_date || (d.latest_date === ACE.daily.latest_date && Date.parse(d.updated_at) > Date.parse(ACE.daily.updated_at));
+    if (!newer) return;
+    const fotos = { ...ACE.fotos };
+    for (const f of Object.values(d.photos || {})) if (typeof f === "string" && !fotos[f]) fotos[f] = "../images/" + encodeURIComponent(f);
+    ACE.daily = d;
+    ACE.fotos = fotos;
+    aceHost = mountAce();
+    if (old?.isConnected) old.replaceWith(aceHost);
+  } catch {
+    // Sin conexión o con datos raros: se queda lo que había y se prueba otra vez al volver.
+    [ACE.daily, ACE.fotos] = before;
+    aceHost = old;
+    aceAsked = 0;
+  }
 }
 function aimView() {
   const base = aimBase(), a = sc.sim ? { ...base, ...sc.sim, sim: true } : base, p = recommendation(a), lv = level(a), heavy = heavyDay(a);
@@ -5193,6 +5219,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     refreshDate();
     tick();
+    refreshAce();
   }
 });
 window.addEventListener("pageshow", refreshDate);
@@ -5201,6 +5228,7 @@ document.addEventListener("focusin", (event) => {
 });
 if(typeof location!=="undefined" && /^#2026-12-(17|19|20)$/.test(location.hash)) selectDate(location.hash.slice(1));
 paint();
+refreshAce();
 setInterval(tick, 500);
 setInterval(refreshDate, 30000);
 
