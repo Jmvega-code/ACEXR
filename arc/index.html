@@ -4077,6 +4077,8 @@ const session = () => get(sc.day);
 const record = () => HIST[sc.day] || (db.sessions[sc.day] ??= plan(sc.day));
 const sets = (a) => a.exercises.flatMap((e) => e.sets);
 const done = (a) => sets(a).filter((v) => v.done).length;
+// «cut»: serie que se dejó sin hacer al pasar al siguiente ejercicio.
+const open = (x) => !x.done && !x.cut;
 const current = () => record().exercises[sc.ex];
 const currentSet = () => current().sets[sc.set];
 const history = () =>
@@ -4086,8 +4088,8 @@ const lastWorkout = () => history().at(-1);
 const volume = (a) => a.exercises.reduce((t, e) => t + e.sets.reduce((q, x) => q + (x.done && !x.warm && x.reps ? (x.lb || 0) * x.reps * (e.kind === "db" ? 2 : 1) : 0), 0), 0);
 const repsOf = (a, ok) => a.exercises.filter((e) => ok(e)).reduce((t, e) => t + e.sets.reduce((q, x) => q + (!x.warm && x.reps ? x.reps : 0), 0), 0);
 function pointer(a) {
-  const i = a.exercises.findIndex((e) => e.sets.some((v) => !v.done));
-  return [Math.max(0, i), i === -1 ? 0 : a.exercises[i].sets.findIndex((v) => !v.done)];
+  const i = a.exercises.findIndex((e) => e.sets.some(open));
+  return [Math.max(0, i), i === -1 ? 0 : a.exercises[i].sets.findIndex(open)];
 }
 const prevLoad = () => {
   const list = record().exercises.filter((e) => e.kind === "bar").flatMap((e) => e.sets), i = list.indexOf(currentSet());
@@ -4252,7 +4254,7 @@ function hero(a) {
   if(a.type==="rest") return `<section class="hero panel rest echoDay"><div class="heroText"><div class="chip">${icon("moon",18)} Pausa</div><h2>Descanso</h2><p>Echo manda.</p></div><div class="echoDog" role="img" aria-label="Echo descansando en el sofá"></div></section>`;
   if(a.type==="run") return kitHero(a);
   const selected=a.exercises[picked(a)];
-  const active=selected||a.exercises.find(e=>e.sets.some(x=>!x.done))||a.exercises[0];
+  const active=selected||a.exercises.find(e=>e.sets.some(open))||a.exercises[0];
   if(active?.sets.length && (pull(active)||active.kind==="db")) return kitHero(a,active);
   if(selected) a={...a,title:selected.name,exercises:[selected],runLabel:""};
   const lifting = a.type === "strength", barEx = a.exercises.find((e) => e.kind === "bar"), peak = peakOf(a), first = barEx && barEx.unset !== "none" && peak && { lb: peak.lb };
@@ -4260,7 +4262,7 @@ function hero(a) {
   const sub = lifting ? (a.runLabel ? "Y " + a.runLabel.toLowerCase() + (runGoal(a) ? " · " + runGoalText(a) : "") : "") : a.type === "run" ? runGoalText(a) : a.sub || "Día libre";
   return `<section class="hero panel ${a.type}${selected?" preview":""}"><div class="design">${art}</div><div class="heroText">
  <div class="chip">${icon(lifting ? "bar" : a.type === "run" ? "run" : "moon", 18)} ${lifting ? "Fuerza" : a.type === "run" ? "Carrera" : "Pausa"}</div>
- <h2>${a.title.replace(" ", "<br>")}</h2>${peakTag(a)}<p>${sub}</p></div>
+ <h2>${titleOf(a).replace(" ", "<br>")}</h2>${peakTag(a)}<p>${sub}</p></div>
  ${active ? weightButton("weightTag") : ""}</section>`;
 }
 function home() {
@@ -4298,10 +4300,24 @@ function setGroups(e) {
   }
   return out;
 }
+// Un ejercicio solo con las series hechas, para resumir una sesión guardada.
+const madeOnly = (e) => ({ ...e, sets: e.sets.filter((x) => x.done) });
 function lastLine(name, kind, before) {
   const p = lastTime(name, before);
   if (!p) return "Sin registros anteriores.";
-  return `${short(p.date)} · ${setGroups(p.ex).map(({ x, count }) => `${count} × ${x.reps ? x.reps + (x.repsMax ? "–" + x.repsMax : "") : "?"} · ${loadText(kind, x)}`).join(", ")}`;
+  return `${short(p.date)} · ${setGroups(madeOnly(p.ex)).map(({ x, count }) => `${count} × ${x.reps ? x.reps + (x.repsMax ? "–" + x.repsMax : "") : "?"} · ${loadText(kind, x)}`).join(", ")}`;
+}
+// Si el título es solo uno de los ejercicios, se nombran todos los del día.
+function titleOf(a) {
+  if (a.type !== "strength" || a.imported) return a.title;
+  const names = [...new Set(a.exercises.map((e) => (a.finished ? madeOnly(e) : e)).filter((e) => work1(e).length).map((e) => e.name))];
+  if (!a.exercises.some((e) => e.name.startsWith(a.title)) || !names.length) return a.title;
+  return names.length > 1 ? names.slice(0, -1).join(", ") + " y " + names.at(-1) : names[0];
+}
+// Todo lo hecho, para la tarjeta de sesión guardada.
+function madeList(a) {
+  const list = a.exercises.map(madeOnly).filter((e) => work1(e).length);
+  return list.length ? `<div class="lasttimes"><h3>Hecho</h3>${list.map((e) => `<p><b>${e.name}</b><span>${setGroups(e).map(({ x, count }) => `${count} × ${x.reps ? x.reps + (x.repsMax ? "–" + x.repsMax : "") : "?"} · ${loadText(e.kind, x)}`).join("<br>")}</span></p>`).join("")}</div>` : "";
 }
 function lastTimes(a) {
   return `<div class="lasttimes"><h3>Última vez</h3>${a.exercises.map((e) => `<p><b>${e.name}</b><span>${lastLine(e.name, e.kind, a.date)}</span></p>`).join("")}</div>`;
@@ -4347,7 +4363,7 @@ function work(a) {
       btn("set:" + i, (x.done ? icon("check", compact ? 14 : 17) : "") + (compact ? "" : "Serie ") + names[i], "set " + (x.done ? "complete " : "") + (i === sc.set ? "selected" : ""),
         `${x.warm ? "Calentamiento" : "Serie"} ${names[i].replace("C", "")}${x.extra ? " extra" : ""}${x.done ? " completada" : ""}`, 'aria-pressed="' + (i === sc.set) + '"'))
     .join("");
-  const next = s.done ? btn("next", "Siguiente pendiente", "primary") : btn("mark", icon("check", 22) + (num + 1 === total ? "Completar sesión" : "Marcar serie"), "primary");
+  const next = s.done ? btn("next", "Siguiente pendiente", "primary") : btn("mark", icon("check", 22) + (lastOpen(a) ? "Completar sesión" : "Marcar serie"), "primary");
   const side = isBar ? plates(s.lb) : [];
   const read = isBar ? btn("mount", uiWeight(s.lb), "big", "Ajustar " + weight(s.lb)) : `<strong class="big ${ex.kind}">${loadText(ex.kind, s)}</strong>`;
   return `<div class="workout">${workTitle(a)}
@@ -4371,7 +4387,12 @@ function work(a) {
  ${isBar && !s.warm ? '<p class="note tip">La barra salta de 10 en 10 lb. Antes de subir, suma repeticiones o series.</p>' : ""}
  <div class="workbottom">${timer(a)}${next}</div>
  <div class="seriesActions">${s.done ? btn("undo", "Desmarcar esta serie", "text") : num ? btn("undo", icon("undo", 16) + (s.extra ? " Deshacer" : " Deshacer última serie"), "text") : ""}
- ${s.extra && !s.done ? btn("removeSet", icon("minus", 16) + "Quitar serie extra", "text removeSet") : ""}${num ? btn("askFinish", "Terminar ya", "text") : ""}</div></div>`;
+ ${s.extra && !s.done ? btn("removeSet", icon("minus", 16) + "Quitar serie extra", "text removeSet") : ""}${num ? btn("askFinish", nextExercise(a) ? "Terminar y siguiente ejercicio" : "Terminar ya", "text") : ""}</div></div>`;
+}
+const lastOpen = (a) => sets(a).every((x) => x === currentSet() || !open(x));
+// El ejercicio que toca si se deja aquí el actual. Nada si el actual ya está hecho o es el único que queda.
+function nextExercise(a) {
+  return current().sets.some(open) && a.exercises.find((e, i) => i !== sc.ex && e.sets.some(open));
 }
 function run(a) {
   return `<div class="workout"><div class="workTitle">${btn(sc.running ? "closeRun" : "routine", icon("list") + " Volver", "mini")}</div>
@@ -4403,9 +4424,10 @@ function summary(a) {
   return `<div class="pair result">
  <section class="recap panel">
  <div class="eyebrow">${icon("check", 16)} ${a.imported ? "En Vega Brain" : "Sesión guardada"} · ${short(a.date)}</div>
- <h1>${a.title}</h1>${peakTag(a)}
+ <h1>${titleOf(a)}</h1>${peakTag(a)}
  <div class="facts">${facts}</div>
- ${local ? btn("share", icon("list", 18) + "Importar", "ghost wide") : ""}
+ ${madeList(a)}
+ ${local ? btn("share", icon("list", 18) + "Importar", "ghost wide") + btn("reopen", icon("undo", 18) + (lift ? "Reabrir entreno" : "Reabrir carrera"), "ghost wide reopen") : ""}
  </section>
  <section class="panel scores"><div class="section-title"><h2>¿Cómo fue?</h2>${icon("pulse")}</div>
  ${local ? `<p class="note">${a.rpe === 8 && !a.pain ? "RPE 8 y dolor 0 por defecto. Cámbialos solo si fueron distintos." : "Esfuerzo y dolor actualizados."}</p>${rating(a, "rate")}` : `<div class="facts">${fact("Esfuerzo · RPE", a.rpeText || "Sin anotar") + fact("Dolor", score(a.pain))}</div>`}</section>
@@ -4413,8 +4435,8 @@ function summary(a) {
  ${a.date >= PLAN_START ? adviceTeaser(a) : ""}
  <section class="panel details"><div class="section-title"><h2>Resumen</h2>${btn("page:progress", "Ver progreso", "text")}</div>
  ${a.mixed ? '<p class="note">Estos apuntes mezclan lo previsto con lo hecho.</p>' : ""}
- ${strength ? a.exercises.map((e) => `<details><summary>${e.name} <small>${work1(e).length} series</small></summary>${setGroups(e).map(({ x, count }) => `<p>${count} × ${repsText(x)} · ${loadText(e.kind, x)}</p>`).join("")}</details>`).join("") : `<p>${a.title} · ${n(a.km, 1)} km</p>`}
- ${local ? `<div class="seriesActions">${lift ? btn("chooseExercise", icon("plus", 16) + "Añadir serie", "text") : ""}${btn("reopen", icon("edit", 16) + "Corregir sesión", "text")}</div>` : ""}</section></div>`;
+ ${strength ? a.exercises.map(madeOnly).map((e) => `<details><summary>${e.name} <small>${work1(e).length} ${work1(e).length === 1 ? "serie" : "series"}</small></summary>${setGroups(e).map(({ x, count }) => `<p>${count} × ${repsText(x)} · ${loadText(e.kind, x)}</p>`).join("")}</details>`).join("") : `<p>${a.title} · ${n(a.km, 1)} km</p>`}
+ ${local && lift ? `<div class="seriesActions">${btn("chooseExercise", icon("plus", 16) + "Añadir serie", "text")}</div>` : ""}</section></div>`;
 }
 const PLAN_START = "2026-12-14";
 function shareText(a) {
@@ -4441,20 +4463,20 @@ function weekView() {
   return `<div class="weekly">${heading("Semana", btn("week:0", sc.week === 0 ? "Esta semana" : "Volver a hoy", "mini"))}
  <div class="panel"><div class="weeknav">${btn("week:-1", icon("minus"), "key", "Semana anterior", disabled(sc.week <= -140))}<strong>${short(start)} – ${short(end)}</strong>${btn("week:1", icon("plus"), "key", "Semana siguiente", disabled(sc.week >= 8))}</div>
  <div class="weekcount">${graphRing(finished / total)}<div><strong>${finished} de ${days.filter((a) => a.type !== "rest").length} sesiones</strong><p>${days.filter((a) => a.type === "strength").length} de fuerza · ${days.filter((a) => a.runLabel || a.km).length} con carrera</p></div></div>
- <div class="days">${days.map((a) => btn("date:" + a.date, `<span class="daynum">${fdate(a.date, { weekday: "short" })}<b>${parse(a.date).getDate()}</b></span><span class="square">${a.type==="rest" ? '<span class="echoMini" aria-hidden="true"></span>' : icon(a.type==="run"?"run":"bar",23)}</span><span class="desc"><strong>${a.title}</strong><span>${a.date === today ? "Hoy · " : ""}${a.finished ? (a.exercises.length ? seriesText(a) : "Completado") : a.started ? seriesText(a) : a.type === "rest" ? a.sub || "Descanso" : a.type === "run" ? runGoalText(a) : a.exercises.reduce((t, e) => t + work1(e).length, 0) + " series" + (a.runLabel ? " y " + (runGoal(a) ? runGoal(a) + " min de " : "") + "carrera" : "")}</span></span>${peakTag(a, "row")}${a.finished ? icon("check", 19) : a.started ? icon("play", 15) : a.type === "rest" ? "" : icon("circle", 17)}`, "weekrow " + (a.date === today ? "now " : "") + (a.finished ? "complete" : ""))).join("")}</div></div>${weekReps(days)}</div>`;
+ <div class="days">${days.map((a) => btn("date:" + a.date, `<span class="daynum">${fdate(a.date, { weekday: "short" })}<b>${parse(a.date).getDate()}</b></span><span class="square">${a.type==="rest" ? '<span class="echoMini" aria-hidden="true"></span>' : icon(a.type==="run"?"run":"bar",23)}</span><span class="desc"><strong>${titleOf(a)}</strong><span>${a.date === today ? "Hoy · " : ""}${a.finished ? (a.exercises.length ? seriesText(a) : "Completado") : a.started ? seriesText(a) : a.type === "rest" ? a.sub || "Descanso" : a.type === "run" ? runGoalText(a) : a.exercises.reduce((t, e) => t + work1(e).length, 0) + " series" + (a.runLabel ? " y " + (runGoal(a) ? runGoal(a) + " min de " : "") + "carrera" : "")}</span></span>${peakTag(a, "row")}${a.finished ? icon("check", 19) : a.started ? icon("play", 15) : a.type === "rest" ? "" : icon("circle", 17)}`, "weekrow " + (a.date === today ? "now " : "") + (a.finished ? "complete" : ""))).join("")}</div></div>${weekReps(days)}</div>`;
 }
 // Peso máximo del día, sin calentamiento. Antes de acabar cuenta también lo pendiente, así que sube al cambiarlo.
 // Manda la barra; si no hay, mancuernas, y después el lastre.
 function peakOf(a) {
   for (const kinds of [["bar"], ["db"], ["bw"], ["free"]]) {
-    const list = a.exercises.filter((e) => kinds.includes(e.kind) && e.unset !== "none").flatMap((e) => work1(e).filter((x) => (x.done || !a.finished) && x.lb).map((x) => ({ lb: x.lb, kind: e.kind })));
+    const list = a.exercises.filter((e) => kinds.includes(e.kind) && e.unset !== "none").flatMap((e) => work1(e).filter((x) => (x.done || (!a.finished && !x.cut)) && x.lb).map((x) => ({ lb: x.lb, kind: e.kind })));
     if (list.length) return list.reduce((best, x) => (x.lb > best.lb ? x : best));
   }
   return null;
 }
 // Series de trabajo: hechas si ya acabó, hechas y totales si está en marcha.
 function seriesText(a) {
-  const all = a.exercises.flatMap(work1), ok = all.filter((x) => x.done).length, total = a.finished ? ok : all.length;
+  const all = a.exercises.flatMap(work1), ok = all.filter((x) => x.done).length, total = a.finished ? ok : all.filter((x) => !x.cut).length;
   return (a.started && !a.finished ? ok + " de " : "") + total + (total === 1 ? " serie" : " series");
 }
 const peakTag = (a, cls = "") => {
@@ -4469,7 +4491,7 @@ function weekReps(days) {
     let made = 0, plan = 0;
     for (const a of days)
       for (const e of a.exercises.filter(pick[name]))
-        for (const x of work1(e)) if (x.reps) { if (x.done) made += x.reps; else if (a.date >= today && !a.finished) plan += x.reps; }
+        for (const x of work1(e)) if (x.reps) { if (x.done) made += x.reps; else if (a.date >= today && !a.finished && !x.cut) plan += x.reps; }
     const max = Math.max(hi * 1.25, made + plan), w = (v) => (100 * v) / max + "%";
     return `<div class="repsrow"><div><strong>${name}</strong><span><b>${made}</b> hechas${plan ? ` · ${made + plan} previstas` : ""}</span></div><span class="track"><i style="width:${w(made + plan)}"></i><i class="lit" style="width:${w(made)}"></i><u style="left:${w(lo)};width:${w(hi - lo)}"></u></span><small>Objetivo: ${lo} a ${hi}</small></div>`;
   });
@@ -4686,7 +4708,7 @@ let draftLb,
   bulk = false;
 let weightDraft;
 function weightIndex(a){
- const i=a.exercises.findIndex(e=>e.sets.some(s=>!s.done));
+ const i=a.exercises.findIndex(e=>e.sets.some(open));
  return picked(a)??Math.max(0,i);
 }
 function weightHistory(a,e){
@@ -4773,13 +4795,13 @@ function removeExtra(a) {
     else if (a.last[1] > sc.set) a.last[1]--;
   }
   sc.set = Math.min(sc.set, current().sets.length - 1);
-  if (done(a) === sets(a).length) {
+  if (!sets(a).some(open)) {
     // Cancelling the only new work must not add time to an already saved workout.
     const prior = a.extendedFrom;
     if (prior && prior.count === sets(a).length) {
       a.started = prior.started;
       finish(prior.finished);
-    } else finish();
+    } else finish(Date.now(), true);
   }
 }
 function resumeCompleted(a) {
@@ -4913,9 +4935,21 @@ document.addEventListener("click", (ev) => {
       else manual();
       return;
     }
-    case "askFinish":
+    case "askFinish": {
+      const next = nextExercise(a), left = current().sets.filter(open).length;
+      if (next) {
+        showSheet("¿Siguiente ejercicio?", `<p>${left === 1 ? "Queda 1 serie" : `Quedan ${left} series`} de ${current().name} sin hacer. ${left === 1 ? "No se contará" : "No se contarán"}.</p><p>Siguiente: <b>${next.name}</b>.</p>${btn("cutExercise", "Terminar y siguiente ejercicio", "primary")}${btn("finishEarly", "Terminar todo el entreno", "text wide")}${btn("close", "Seguir", "text wide")}`);
+        return;
+      }
       showSheet("¿Terminar ya?", `<p>Quedan ${sets(a).filter((x) => !x.done).length} series sin hacer. No se contarán.</p>${btn("finishEarly", "Terminar y guardar", "primary")}${btn("close", "Seguir", "text wide")}`);
       return;
+    }
+    case "cutExercise":
+      sheet.close();
+      for (const x of current().sets) if (!x.done) x.cut = true;
+      [sc.ex, sc.set] = pointer(a);
+      top = true;
+      break;
     case "finishEarly":
       sheet.close();
       finish(Date.now(), true);
@@ -4972,6 +5006,12 @@ document.addEventListener("click", (ev) => {
       addSet();
       break;
     case "removeSet":
+    case "removeLast":
+      if (op === "removeSet" && lastOpen(a) && a.extendedFrom?.count !== sets(a).length - 1) {
+        showSheet("¿Terminar el entreno?", `<p>No quedan más series. Se quita la extra y se guarda el entreno.</p>${btn("removeLast", "Terminar y guardar", "primary")}${btn("close", "Seguir", "text wide")}`);
+        return;
+      }
+      if (sheet.open) sheet.close();
       removeExtra(a);
       top = !!a.finished;
       break;
@@ -5070,13 +5110,22 @@ document.addEventListener("click", (ev) => {
     case "skip":
       db.rest = null;
       break;
-    case "mark": {
+    case "mark":
+    case "markLast": {
       if (a.finished || currentSet().done || performance.now() - lastMark < 320) return;
       lastMark = performance.now();
+      if (op === "mark" && lastOpen(a)) {
+        const cut = sets(a).filter((x) => x.cut).length;
+        showSheet("¿Terminar el entreno?", `<p>Es la última serie. Se marca y se guarda el entreno.</p>${cut ? `<p>${cut === 1 ? "Dejaste 1 serie" : `Dejaste ${cut} series`} sin hacer.</p>` : ""}${btn("markLast", "Terminar y guardar", "primary")}${btn("close", "Seguir", "text wide")}`);
+        return;
+      }
+      if (sheet.open) sheet.close();
       currentSet().done = true;
+      // Si vuelve a un ejercicio que dejó a medias, sus series cuentan otra vez.
+      for (const x of current().sets) delete x.cut;
       a.last = [sc.ex, sc.set];
-      if (done(a) === sets(a).length) {
-        finish();
+      if (!sets(a).some(open)) {
+        finish(Date.now(), true);
         top = true;
       } else {
         rest();
@@ -5100,14 +5149,19 @@ document.addEventListener("click", (ev) => {
         }
       }
       currentSet().done = false;
+      for (const x of current().sets) delete x.cut;
       db.rest = null;
       break;
     }
     case "reopen":
       resumeCompleted(a);
       if (a.type === "strength") {
-        [sc.ex, sc.set] = a.last || [a.exercises.length - 1, a.exercises.at(-1).sets.length - 1];
-        currentSet().done = false;
+        // Si quedaban series, se sigue por ahí. Si estaba todo hecho, se desmarca la última.
+        if (sets(a).some(open)) [sc.ex, sc.set] = pointer(a);
+        else {
+          [sc.ex, sc.set] = a.last || [a.exercises.length - 1, a.exercises.at(-1).sets.length - 1];
+          currentSet().done = false;
+        }
       }
       top = true;
       break;
