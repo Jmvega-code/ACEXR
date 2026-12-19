@@ -5014,7 +5014,11 @@ document.addEventListener("click", (ev) => {
         const old = s.lb, lb = current().kind==="db" ? nextBlock(s.lb,v) : moveLoad(current().kind, s.lb, v);
         for (const x of current().sets) if (x === s || (!s.warm && !x.warm && !x.done && x.lb === old)) x.lb = lb;
         current().unset = "";
-      } else s.reps = clamp(s.reps + v, 1, 50);
+      } else {
+        // Las repeticiones nuevas pasan también a las series de trabajo siguientes.
+        s.reps = clamp(s.reps + v, 1, 50);
+        if (!s.warm) for (const x of current().sets.slice(sc.set + 1)) if (!x.warm && !x.done) x.reps = s.reps;
+      }
       break;
     }
     case "useTime":
