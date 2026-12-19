@@ -4174,7 +4174,7 @@ function runner() {
 const arcColors={45:'#225ada',25:'#049f47',10:'#333943',5:'#22b85e'};
 const blocks=[5,7.5,10,...Array.from({length:8},(_,i)=>[15,17.5,20].map(v=>v+i*10)).flat()];
 const pull=e=>isPullup(e?.name);
-const beltPhotoWeights = new Set([5, 10, 15, 25, 30, 35]);
+const beltPhotoWeights = new Set([5, 10, 15, 20, 25, 30, 35, 45]);
 function beltView(lb){
  if (!beltPhotoWeights.has(lb)) return '<div class="kitRig">'+beltArt(lb)+'</div>';
  const file='lastre-'+String(lb).padStart(3,'0')+'.webp';
