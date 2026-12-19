@@ -122,6 +122,19 @@ class SiteTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.build()
 
+    def test_arc_publica_los_recortes_de_la_ficha_peso(self):
+        self.arc()
+        self.write("arc/index.html", '<script src="./datos.js"></script>\n'
+                   "const beltPhotoWeights = new Set([5]);\nsrc='./recorte-'")
+        self.write("arc/lastre-005.webp", "demo")
+        with self.assertRaises(ValueError):
+            self.build()
+        self.write("arc/recorte-005.webp", "demo")
+        self.write("arc/recorte-010.webp", "no publicar")
+        self.assertEqual(self.build(), len(self.assets) + 7)
+        self.assertTrue((self.root / "_site/arc/recorte-005.webp").exists())
+        self.assertFalse((self.root / "_site/arc/recorte-010.webp").exists())
+
     def test_arc_bloquea_campos_no_previstos(self):
         self.arc(notas="demo")
         with self.assertRaises(ValueError):
