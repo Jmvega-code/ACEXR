@@ -4798,13 +4798,14 @@ function showPlates() {
  ${btn("apply", icon("check") + "Aplicar peso", "primary")}`,
   );
 }
-// Entreno libre: lo que Juan quiera hacer un día de descanso. Los nombres son los que admite Vega Brain.
+// Entreno libre: lo que Juan quiera hacer un día de descanso. Solo lo que sale con el material de su garaje
+// (Vega Brain, home-gym.md): sin poleas ni máquinas. Los nombres son los que admite Vega Brain.
 const FREE = {
-  Pierna: ["Sentadilla", "Sentadilla frontal", "Sentadilla Zercher", "Peso muerto", "Peso muerto rumano", "Power clean", "Buenos días", "Prensa", "Extensión de cuádriceps", "Curl femoral", "Gemelos", "Sentadilla a una pierna", "Subida al cajón", "Nórdico inverso"],
-  Pecho: ["Press banca", "Press banca agarre cerrado", "Press inclinado con barra", "Press banca con mancuernas", "Press inclinado con mancuernas", "Aperturas con mancuernas", "Fondos", "Flexiones", "Press de pecho en máquina", "Press inclinado en máquina", "Aperturas en máquina", "Apertura en polea"],
-  Espalda: ["Dominadas", "Remo con mancuerna", "Remo con barra", "Remo con pecho apoyado", "Remo en polea", "Remo a una mano", "Remo en máquina", "Remo alto", "Jalón al pecho", "Jalón a una mano", "Face pull"],
-  Hombro: ["Press militar", "Push press", "Press Arnold", "Elevaciones laterales", "Remo al mentón", "Encogimientos"],
-  "Brazo y abdomen": ["Curl de bíceps con mancuernas", "Curl de bíceps con barra", "Curl martillo", "Curl de bíceps tumbado", "Curl predicador", "Tríceps en polea", "Pies a la barra", "Elevación de piernas colgado", "Crunch en polea"],
+  Pierna: ["Sentadilla", "Sentadilla frontal", "Sentadilla Zercher", "Peso muerto", "Peso muerto rumano"],
+  Pecho: ["Press banca", "Press inclinado con barra", "Press banca con mancuernas", "Press inclinado con mancuernas", "Fondos", "Flexiones"],
+  Espalda: ["Dominadas", "Remo con mancuerna", "Remo con barra"],
+  Hombro: ["Press militar", "Press Arnold", "Elevaciones laterales"],
+  "Brazo y abdomen": ["Curl de bíceps con barra", "Curl de bíceps con mancuernas", "Curl martillo", "Pies a la barra"],
 };
 let draftFree;
 function freeExercise(name) {
