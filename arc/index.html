@@ -2158,10 +2158,16 @@ a.ghost { display: flex; align-items: center; justify-content: center; min-heigh
 .muscles .verdict { margin: 4px 0 2px; color: #fff; font-weight: 600; }
 .muscles .verdict.low { color: #ffcf8a; }
 .repsrow.low div span { color: #ffcf8a; }
-.repsrow.low .track i.lit { background: #ffb648; }
 .resthint { margin: 12px 0 0; }
 .resthint > p:first-child { display: flex; align-items: center; gap: 8px; margin: 0; color: #ffcf8a; font-size: 15px; }
 .resthint .note { margin: 6px 0 10px; }
+.bodymap { display: flex; justify-content: center; gap: 28px; margin: 6px 0 4px; }
+.bodymap figure { margin: 0; text-align: center; }
+.bodymap svg { display: block; width: 120px; height: auto; }
+.bodymap figcaption { color: #a9b3bc; font-size: 13px; margin-top: 4px; }
+.bodykey { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 10px; color: #a9b3bc; font-size: 13px; }
+.bodykey span { display: inline-flex; align-items: center; gap: 6px; }
+.bodykey i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 
 </style>
 
@@ -4662,13 +4668,40 @@ function muscleSets(days) {
 const half = (v) => n(v, Number.isInteger(v) ? 0 : 1);
 const sayList = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l.at(-1) : l[0]);
 const shortOn = (days) => muscleSets(days).filter((m) => m.all < LOW).map((m) => m.name);
+// Color del músculo por series hechas: rojo sin nada, hacia naranja hasta el mínimo, naranja hasta crecer y verde desde 10.
+function muscleColor(v) {
+  const mix = (a, b, t) => "#" + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(i + 1, i + 3), 16) * (1 - t) + parseInt(b.slice(i + 1, i + 3), 16) * t).toString(16).padStart(2, "0")).join("");
+  return v >= GROW ? "#3ecf6e" : v >= LOW ? "#ff9a1f" : mix("#e5484d", "#ff9a1f", v / LOW);
+}
+// Esquema delante y detrás. Hombro en los dos; tríceps, espalda y femoral detrás.
+function bodyMap(rows) {
+  const c = Object.fromEntries(rows.map((m) => [m.name, muscleColor(m.made)]));
+  const outline = `<path d="M26 5q-5 1-5 7l2 6-1 3-8 4-5 6-2 12-5 16 4 2 8-13 3-9 2 8-2 12-1 12 1 14 5 1 4-22 2-1 3 21 5 1 1-14-1-14-2-10 2-8 3 10 7 12 4-2-5-17-2-11-6-6-8-4-1-3 2-6q0-7-4-7z" fill="#272f38" stroke="#75808a" stroke-width="1.15"/>`;
+  const part = (d, m) => `<path d="${d}" fill="${c[m]}"><title>${m}</title></path>`;
+  const front = [
+    part("M16 29q5-4 9 0v7l-7 1-4-4zM27 29q6-4 10 0l1 4-3 4-8-1z", "Pecho"),
+    part("M8 37q-1-11 11-12l-5 10zM33 25q11 1 11 12l-6-2z", "Hombro"),
+    part("M10 35l5-2 0 9-5 4zM37 33l5 2 0 11-5-4z", "Bíceps"),
+    part("M20.5 38.5l4.8 1v4.3h-5zM26.7 39.5l4.8-1 .2 5.3h-5zM20.3 45.1h5v4.4l-4.7-.6zM26.7 45.1h5l-.3 3.8-4.7.6zM20.6 50.2l4.7.6v6.4l-3.6-3zM26.7 50.8l4.7-.6-1.1 4-3.6 3z", "Abdomen"),
+    part("M17 50l8 5-3 14-5-1zM27 55l8-5 1 18-5 1z", "Cuádriceps"),
+  ];
+  const back = [
+    part("M17 27l8-4v23l-6-7zM27 23l8 4-2 12-6 7z", "Espalda"),
+    part("M8 37q-1-11 11-12l-5 10zM33 25q11 1 11 12l-6-2z", "Hombro"),
+    part("M10 35l5-2 0 9-5 4zM37 33l5 2 0 11-5-4z", "Tríceps"),
+    part("M18 47l7 3v9l-8-2zM27 50l7-3 2 10-9 2zM17 59l8 2-4 10-4-1zM27 61l8-2 1 11-5 1z", "Femoral"),
+  ];
+  const fig = (parts, label) => `<figure><svg viewBox="0 0 52 78" role="img" aria-label="${label}">${outline}${parts.join("")}</svg><figcaption>${label}</figcaption></figure>`;
+  const key = [["Falta", muscleColor(0)], ["Mantener · " + LOW, muscleColor(LOW)], ["Crecer · " + GROW, muscleColor(GROW)]];
+  return `<div class="bodymap">${fig(front, "Delante")}${fig(back, "Detrás")}</div><div class="bodykey">${key.map(([t, col]) => `<span><i style="background:${col}"></i>${t}</span>`).join("")}</div>`;
+}
 function weekMuscles(days) {
   const rows = muscleSets(days), low = rows.filter((m) => m.all < LOW).map((m) => m.name);
   const lines = rows.map((m) => {
     const max = Math.max(GROW * 1.2, m.all), w = (v) => (100 * v) / max + "%", plan = m.all > m.made;
-    return `<div class="repsrow${m.all < LOW ? " low" : ""}"><div><strong>${m.name}</strong><span><b>${half(m.made)}</b> hechas${plan ? ` · ${half(m.all)} previstas` : ""}${m.all < LOW ? ` · faltan ${half(LOW - m.all)}` : ""}</span></div><span class="track"><i style="width:${w(m.all)}"></i><i class="lit" style="width:${w(m.made)}"></i><u style="left:${w(LOW)};width:${w(GROW - LOW)}"></u></span></div>`;
+    return `<div class="repsrow${m.all < LOW ? " low" : ""}"><div><strong>${m.name}</strong><span><b>${half(m.made)}</b> hechas${plan ? ` · ${half(m.all)} previstas` : ""}${m.all < LOW ? ` · faltan ${half(LOW - m.all)}` : ""}</span></div><span class="track"><i style="width:${w(m.all)}"></i><i class="lit" style="width:${w(m.made)};background:${muscleColor(m.made)}"></i><u style="left:${w(LOW)};width:${w(GROW - LOW)}"></u></span></div>`;
   });
-  return `<section class="panel weekreps muscles"><div class="section-title"><h2>Series por músculo</h2>${icon("bar")}</div><p class="verdict${low.length ? " low" : ""}">${low.length ? "Por debajo de " + LOW + ": " + sayList(low) : "Todos llegan a " + LOW + " series"}</p>${lines.join("")}<p class="note">El músculo secundario cuenta media serie, también si trabaja en isométrico: la banca suma 0,5 a tríceps y hombro, y la sentadilla, 0,5 a femoral y abdomen. El recuadro va de ${LOW} series, para mantener, a ${GROW}, para crecer.</p></section>`;
+  return `<section class="panel weekreps muscles"><div class="section-title"><h2>Series por músculo</h2>${icon("bar")}</div>${bodyMap(rows)}<p class="verdict${low.length ? " low" : ""}">${low.length ? "Por debajo de " + LOW + ": " + sayList(low) : "Todos llegan a " + LOW + " series"}</p>${lines.join("")}<p class="note">El músculo secundario cuenta media serie, también si trabaja en isométrico: la banca suma 0,5 a tríceps y hombro, y la sentadilla, 0,5 a femoral y abdomen. El recuadro va de ${LOW} series, para mantener, a ${GROW}, para crecer.</p></section>`;
 }
 // Decisión de Juan (2026-12-18): AceXR elige el reto y lo hace también en día pesado. Solo avisan el dolor y el esfuerzo.
 const protocols = {
