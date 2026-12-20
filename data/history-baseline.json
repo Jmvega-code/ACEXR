@@ -32,6 +32,11 @@
       "sum_ace": 626.0,
       "best_ace": null
     },
+    "Clamshell II": {
+      "attempts": 57,
+      "sum_ace": 5176.12,
+      "best_ace": 130.26
+    },
     "Dot In The Wind": {
       "attempts": 16,
       "sum_ace": 1175.58,
@@ -46,6 +51,11 @@
       "attempts": 2,
       "sum_ace": 197.71,
       "best_ace": null
+    },
+    "Ink": {
+      "attempts": 4,
+      "sum_ace": 240.64,
+      "best_ace": 75.6
     },
     "Mozambique": {
       "attempts": 10,
@@ -116,6 +126,11 @@
       "attempts": 17,
       "sum_ace": 1483.8,
       "best_ace": 125.73
+    },
+    "Three Times Five": {
+      "attempts": 43,
+      "sum_ace": 4293.68,
+      "best_ace": 139.2
     },
     "Tim Herron Bill Drill": {
       "attempts": 73,
