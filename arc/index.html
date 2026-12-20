@@ -4037,6 +4037,14 @@ const LASTSECONDS = LASTRUN.tiempo.split(":").reduce((t, v) => t * 60 + +v, 0);
 const runGoal = (a) => PLAN.minutos?.[a.date] || 0;
 const runGoalText = (a) => (runGoal(a) ? runGoal(a) + " min" : "Distancia libre");
 const work1 = (e) => e.sets.filter((x) => !x.warm);
+// Regla de Juan (2026-12-20): la aproximación cuenta en repeticiones y volumen desde el 75% del peso de trabajo.
+// En los ejercicios a peso corporal se compara con el cuerpo incluido.
+const bodyLb = () => { const x = peso.at(-1); return x ? x.lb ?? (x.kg ?? x.peso) * 2.20462 : 155; };
+function approach(e) {
+  const body = e.kind === "bw" ? bodyLb() : 0, top = Math.max(...work1(e).filter((x) => !x.cut && x.lb !== null).map((x) => x.lb + body));
+  return e.sets.filter((x) => x.warm && x.lb !== null && top > 0 && x.lb + body >= 0.75 * top);
+}
+const counted = (e) => { const near = approach(e); return e.sets.filter((x) => !x.warm || near.includes(x)); };
 const lastTime = (name, before) => {
   const d = HISTDATES.findLast((d) => d < before && HIST[d].exercises.some((e) => e.name === name));
   return d && { date: d, ex: HIST[d].exercises.find((e) => e.name === name) };
@@ -4136,9 +4144,9 @@ const currentSet = () => current().sets[sc.set];
 const history = () =>
   [...Object.values(HIST), ...Object.values(db.sessions).filter((a) => a.finished && !HIST[a.date])].sort((a, b) => a.date.localeCompare(b.date));
 const lastWorkout = () => history().at(-1);
-// Las dos mancuernas cuentan. El calentamiento y el peso corporal, no.
-const volume = (a) => a.exercises.reduce((t, e) => t + e.sets.reduce((q, x) => q + (x.done && !x.warm && x.reps ? (x.lb || 0) * x.reps * (e.kind === "db" ? 2 : 1) : 0), 0), 0);
-const repsOf = (a, ok) => a.exercises.filter((e) => ok(e)).reduce((t, e) => t + e.sets.reduce((q, x) => q + (!x.warm && x.reps ? x.reps : 0), 0), 0);
+// Las dos mancuernas cuentan. El calentamiento ligero y el peso corporal, no.
+const volume = (a) => a.exercises.reduce((t, e) => t + counted(e).reduce((q, x) => q + (x.done && x.reps ? (x.lb || 0) * x.reps * (e.kind === "db" ? 2 : 1) : 0), 0), 0);
+const repsOf = (a, ok) => a.exercises.filter((e) => ok(e)).reduce((t, e) => t + counted(e).reduce((q, x) => q + (x.reps ? x.reps : 0), 0), 0);
 function pointer(a) {
   const i = a.exercises.findIndex((e) => e.sets.some(open));
   return [Math.max(0, i), i === -1 ? 0 : a.exercises[i].sets.findIndex(open)];
@@ -4383,7 +4391,12 @@ function titleOf(a) {
 // Todo lo hecho, para la tarjeta de sesión guardada.
 function madeList(a) {
   const list = a.exercises.map(madeOnly).filter((e) => work1(e).length);
-  return list.length ? `<div class="lasttimes"><h3>Hecho</h3>${list.map((e) => `<p><b>${e.name}</b><span>${setGroups(e).map(({ x, count }) => `${count} × ${x.reps ? x.reps + (x.repsMax ? "–" + x.repsMax : "") : "?"} · ${loadText(e.kind, x)}`).join("<br>")}</span></p>`).join("")}</div>` : "";
+  return list.length ? `<div class="lasttimes"><h3>Hecho</h3>${list.map((e) => `<p><b>${e.name}</b><span>${setGroups(e).map(({ x, count }) => `${count} × ${x.reps ? x.reps + (x.repsMax ? "–" + x.repsMax : "") : "?"} · ${loadText(e.kind, x)}`).join("<br>")}${warmLines(e)}</span></p>`).join("")}</div>` : "";
+}
+// Lo ligero se enseña, pero no suma.
+function warmLines(e) {
+  const near = approach(e), say = (label, list) => (list.length ? `<br>${label}: ${list.map((x) => `${x.reps ?? "?"} × ${x.lb} lb`).join(", ")}` : "");
+  return say("Aproximación", near) + say("Calentamiento", e.sets.filter((x) => x.warm && x.lb !== null && !near.includes(x)));
 }
 function lastTimes(a) {
   return `<div class="lasttimes"><h3>Última vez</h3>${a.exercises.map((e) => `<p><b>${e.name}</b><span>${lastLine(e.name, e.kind, a.date)}</span></p>`).join("")}</div>`;
@@ -4478,10 +4491,10 @@ const rating = (a, act) =>
     )
     .join("");
 function summary(a) {
-  const lift = a.type === "strength", local = !a.imported, vol = volume(a), strength = a.exercises.length > 0;
+  const lift = a.type === "strength", local = !a.imported, vol = volume(a), near = a.exercises.reduce((t, e) => t + approach(e).filter((x) => x.done).length, 0), strength = a.exercises.length > 0;
   const facts = [
     local && lift ? fact("Tiempo", clock(elapsed(a))) : "",
-    strength ? fact("Series", a.exercises.reduce((t, e) => t + work1(e).filter((x) => x.done).length, 0)) : "",
+    strength ? fact("Series", a.exercises.reduce((t, e) => t + work1(e).filter((x) => x.done).length, 0) + (near ? ` <small>+ ${near} aprox.</small>` : "")) : "",
     strength ? (vol ? fact("Volumen", uiWeight(Math.round(vol))) : fact("Repeticiones", repsOf(a, () => true))) : "",
     a.runDone ? fact("Distancia", n(a.km, 1) + " km") + fact("Ritmo", clock(Math.round(a.seconds / a.km)) + " /km") : "",
     a.bike ? fact("Bici", a.bike + " min") : "",
@@ -4569,11 +4582,11 @@ function weekReps(days) {
     let made = 0, plan = 0;
     for (const a of days)
       for (const e of a.exercises.filter(pick[name]))
-        for (const x of work1(e)) if (x.reps) { if (x.done) made += x.reps; else if (a.date >= today && !a.finished && !x.cut) plan += x.reps; }
+        for (const x of counted(e)) if (x.reps) { if (x.done) made += x.reps; else if (a.date >= today && !a.finished && !x.cut) plan += x.reps; }
     const max = Math.max(hi * 1.25, made + plan), w = (v) => (100 * v) / max + "%";
     return `<div class="repsrow"><div><strong>${name}</strong><span><b>${made}</b> hechas${plan ? ` · ${made + plan} previstas` : ""}</span></div><span class="track"><i style="width:${w(made + plan)}"></i><i class="lit" style="width:${w(made)}"></i><u style="left:${w(lo)};width:${w(hi - lo)}"></u></span><small>Objetivo: ${lo} a ${hi}</small></div>`;
   });
-  return `<section class="panel weekreps"><div class="section-title"><h2>Repeticiones</h2>${icon("bar")}</div>${rows.join("")}<p class="note">Sin contar el calentamiento. El recuadro blanco marca el objetivo.</p></section>`;
+  return `<section class="panel weekreps"><div class="section-title"><h2>Repeticiones</h2>${icon("bar")}</div>${rows.join("")}<p class="note">El calentamiento cuenta desde el 75% del peso de trabajo. El recuadro blanco marca el objetivo.</p></section>`;
 }
 // Decisión de Juan (2026-12-18): AceXR elige el reto y lo hace también en día pesado. Solo avisan el dolor y el esfuerzo.
 const protocols = {
