@@ -1,12 +1,12 @@
 {
   "_meta": {
-    "about": "Mini mapas cenitales a escala de stages AceXR. Incluye 11 planos oficiales (SCSA y Bill Drill, approximate: false/omitido) y 13 planos aproximados (approximate: true) estimados a partir de diagramas oficiales USPSA/SHOOT SIG y capturas reales de AceXR.",
+    "about": "Mini mapas cenitales a escala de stages AceXR. Incluye 11 planos oficiales (SCSA y Bill Drill, approximate: false/omitido) y 14 planos aproximados (approximate: true) estimados a partir de diagramas oficiales USPSA/SHOOT SIG y capturas reales de AceXR.",
     "units": "yd; x_yd lateral (0 = centro de la caja / linea central), y_yd distancia hacia adelante desde la caja.",
     "omitted": {
       "Target Identification": "Ejercicio libre de Skill Academy (sin puntuacion en 0 ni disposicion fija).",
       "Accuracy": "Ejercicio libre de Skill Academy (sin puntuacion en 0 ni disposicion fija)."
     },
-    "updated": "2026-12-17"
+    "updated": "2026-12-19"
   },
   "stages": {
     "5 to Go (SC-101)": {
@@ -1547,6 +1547,84 @@
       ],
       "dist_min_yd": 3.5,
       "dist_max_yd": 10
+    },
+    "Three Times Five": {
+      "approximate": true,
+      "source_label": "Aprox. · vídeo de Ace",
+      "source_url": "https://www.youtube.com/watch?v=xrNvaTCrb00&t=301s",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -2.6,
+          "y_yd": 5.4,
+          "shape": "metric"
+        },
+        {
+          "id": "P1",
+          "x_yd": -1.9,
+          "y_yd": 6.5,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "P2",
+          "x_yd": -1.4,
+          "y_yd": 6.5,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "P3",
+          "x_yd": -0.9,
+          "y_yd": 6.5,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "T2",
+          "x_yd": 0,
+          "y_yd": 3.5,
+          "shape": "metric"
+        },
+        {
+          "id": "P4",
+          "x_yd": 0.9,
+          "y_yd": 6.5,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "P5",
+          "x_yd": 1.4,
+          "y_yd": 6.5,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "P6",
+          "x_yd": 1.9,
+          "y_yd": 6.5,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "T3",
+          "x_yd": 2.6,
+          "y_yd": 5.4,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 3.5,
+      "dist_max_yd": 6.5
     }
   }
 }
