@@ -4273,6 +4273,9 @@ function weightButton(cl, index) {
   return btn(index === undefined ? "weightInfo" : "weightInfo:" + index, icon("plates", 18) + " Peso", cl);
 }
 function hero(a) {
+  if (a.free && picked(a) === undefined) {
+    return '<section aria-label="Entreno libre"><img src="./free.webp" width="1200" height="649" style="display:block;width:100%;height:auto;border-radius:5% / 9%" alt="Sesión de entreno libre. Hoy tú decides. Sin rutina fija."></section>';
+  }
   if(a.type==="rest") return `<section class="hero panel rest echoDay"><div class="heroText"><div class="chip">${icon("moon",18)} Pausa</div><h2>Descanso</h2><p>Echo manda.</p></div><div class="echoDog" role="img" aria-label="Echo descansando en el sofá"></div></section>`;
   if(a.type==="run") return kitHero(a);
   const selected=a.exercises[picked(a)];
