@@ -3964,7 +3964,8 @@ const BAR = new Set(["Sentadilla", "Press banca", "Peso muerto", "Power clean", 
 const isPullup = (name) => /^Dominadas\b/i.test(name || "");
 const kindOf = (name) => (BAR.has(name) ? "bar" : DB.has(name) ? "db" : BW.has(name) || isPullup(name) ? "bw" : "free");
 const musclesOf = (name) =>
-  /banca|pecho|inclinado|Apertura|Fondos|Flexiones/.test(name) ? "bench"
+  /Pies a la barra|piernas colgado|Crunch/.test(name) ? "core"
+  : /banca|pecho|inclinado|Apertura|Fondos|Flexiones/.test(name) ? "bench"
   : /Dominadas|Remo|Jalón/.test(name) ? "row"
   : /rumano|femoral|Buenos/.test(name) ? "hinge"
   : /muerto|clean/.test(name) ? "dead"
@@ -4180,6 +4181,7 @@ function portrait(ex) {
     glute: "M18 47l7 3v9l-8-2zM27 50l7-3 2 10-9 2z",
     hinge: "M17 52l8 5-4 14-4-1zM27 57l8-5 1 18-5 1z",
     dead: "M17 27l8-4v23l-6-7zM27 23l8 4-2 12-6 7z",
+    core: "M20.5 38.5l4.8 1v4.3h-5zM26.7 39.5l4.8-1 .2 5.3h-5zM20.3 45.1h5v4.4l-4.7-.6zM26.7 45.1h5l-.3 3.8-4.7.6zM20.6 50.2l4.7.6v6.4l-3.6-3zM26.7 50.8l4.7-.6-1.1 4-3.6 3z",
     arms: "M10 35l5-2 0 9-5 4zM37 33l5 2 0 11-5-4z",
   };
   return `<svg class="person" viewBox="0 0 52 78" aria-hidden="true">${lines}<path d="${focus[ex] || ""}" fill="var(--lime)"/></svg>`;
