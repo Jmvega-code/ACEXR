@@ -1,8 +1,8 @@
 {
   "_note": "Metadatos de stages de AceXR extraidos del modal de detalle de portal.acexr.com/profile/scores por Calibre (17 dic 2026). Claves bajo 'stages' coinciden exactamente con 'challenge' en daily-results.jsonl (ojo: 'The Pendulum (Best 4 of 5) ' conserva el espacio final del CSV/jsonl).",
   "source": "https://portal.acexr.com/profile/scores",
-  "extracted_at": "2026-12-17",
-  "count": 26,
+  "extracted_at": "2026-12-19",
+  "count": 28,
   "stages": {
     "Tim Herron Bill Drill": {
       "stage_title": "Tim Herron Bill Drill",
@@ -653,6 +653,56 @@
         "scored_at_raw": "12/17/2026, 04:07 PM"
       },
       "coach_note": "A las puertas del Gold en tu primer intento (HF 5.81 vs 5.90) y con tirada limpia (94.7% precision, 0 misses). Recortando apenas medio segundo en entradas y salidas o ahorrando un par de tiros extra (34 tiros) entras sobrado en Gold."
+    },
+    "Ink": {
+      "stage_title": "Ink",
+      "description": "Ink",
+      "creator": "Philip365",
+      "gold_threshold": 4.74,
+      "mandatory_reloads": 0,
+      "uprange_start": false,
+      "image_url": "https://acevr-assets-prod.s3.us-east-2.amazonaws.com/stage-images/019a7d09-93de-704a-b5e9-2be7cce7e39e/images/019a7d09-93de-704a-b5e9-2be7cce7e39e-1772668802951.JPG",
+      "local_file": "/workspace/vega-shared/acexr/stage-images/019a7d09-93de-704a-b5e9-2be7cce7e39e-1772668802951.JPG",
+      "sample_attempt": {
+        "ace_score": 166.3,
+        "hit_factor": 7.87,
+        "time_s": 15.87,
+        "points": 125,
+        "shots": 26,
+        "misses": 0,
+        "penalties": 0,
+        "accuracy_pct": 96.0,
+        "precision_pct": 100.0,
+        "speed": 157.99,
+        "scored_at": "2026-12-19 19:09 PT",
+        "scored_at_raw": "12/19/2026, 07:09 PM"
+      },
+      "coach_note": "Muy por encima del Gold (HF 7.87 vs 4.74), con los 125 puntos, 100% precision y cero misses. En la misma sesión bajaste de 21.78 s a 15.87 s y de 29 a 26 tiros. Con los puntos ya al máximo, lo que queda por ganar es tiempo."
+    },
+    "Clamshell II": {
+      "stage_title": "Clamshell II",
+      "description": "Two challenging dynamics targets, a swinger and a clamshell covered by no-shoot target.",
+      "creator": "Ace Team",
+      "gold_threshold": 6.92,
+      "mandatory_reloads": 0,
+      "uprange_start": false,
+      "image_url": "https://acevr-assets-prod.s3.us-east-2.amazonaws.com/stage-images/019a7d0a-512b-741a-ad58-98353bf509ea/images/019a7d0a-512b-741a-ad58-98353bf509ea-1773205202980.jpg",
+      "local_file": "/workspace/vega-shared/acexr/stage-images/019a7d0a-512b-741a-ad58-98353bf509ea-1773205202980.jpg",
+      "sample_attempt": {
+        "ace_score": 161.13,
+        "hit_factor": 11.14,
+        "time_s": 2.69,
+        "points": 30,
+        "shots": 6,
+        "misses": 0,
+        "penalties": 0,
+        "accuracy_pct": 100.0,
+        "precision_pct": 100.0,
+        "speed": 153.08,
+        "scored_at": "2026-12-19 19:17 PT",
+        "scored_at_raw": "12/19/2026, 07:17 PM"
+      },
+      "coach_note": "Tirada perfecta y muy por encima del Gold (HF 11.14 vs 6.92): 30 puntos con 6 tiros en 2.69 s. Los otros tres intentos del día se quedaron en 26-28 puntos, y dos de ellos con tiros de más: la diferencia está en acertar a la primera."
     }
   }
 }
