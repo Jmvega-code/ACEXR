@@ -2125,6 +2125,17 @@ a.ghost { display: flex; align-items: center; justify-content: center; min-heigh
 .kitBox.kitNoPhoto{display:block;height:auto;padding:8px 0;text-align:center;color:#b7c2cc;font-size:14px}
 .kitHero .kitBox.kitNoPhoto{inset:auto 12px 49px auto;transform:none;width:auto;max-width:44%;text-align:right}
 @media(max-width:380px){.kitHero .kitRack{height:85%;transform:translateX(18%)}.kitHero .kitBox:has(.kitRack)::after{background:linear-gradient(90deg,#121921 13%,#121921c7 41%,transparent 64%)}}
+/* Entreno libre en un día de descanso. */
+.main-cta .ghost{margin-top:12px}
+.freeRow{border-top:1px solid var(--border);padding:10px 0 14px}
+.freeRow > div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;font-size:17px}
+.freeRow .key{width:44px;height:44px;flex:none}
+.freeSteps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.freeSteps .adjust{gap:2px}
+.freeSteps .reading{display:grid;gap:2px;line-height:1.05}
+.freeSteps .reading strong{font-size:20px}
+.freeSteps .reading small{font-size:12px}
+#sheet .freePick{width:100%;max-width:none;margin:6px 0 2px;height:50px;border:1px solid var(--border);border-radius:13px;background:var(--soft)}
 
 </style>
 
@@ -3960,7 +3971,9 @@ const musclesOf = (name) =>
   : /Sentadilla|cuádriceps|Prensa|Gemelos|Nórdico|cajón/.test(name) ? "squat"
   : /Curl|Tríceps/.test(name) ? "arms"
   : /militar|Push|Arnold|laterales|mentón|Encog|Face/.test(name) ? "press" : "";
-const moveLoad = (kind, lb, dir) => (kind === "bar" ? step(loads.includes(lb) ? lb : 45, dir) : clamp(lb + 5 * dir, kind === "bw" ? 0 : 5, 150));
+const moveLoad = (kind, lb, dir) => (kind === "bar" ? step(loads.includes(lb) ? lb : 45, dir) : clamp(lb + 5 * dir, kind === "bw" ? 0 : 5, topLoad(kind)));
+// Las máquinas pasan de 150 lb.
+const topLoad = (kind) => ({ bar: 395, db: 90, free: 900 })[kind] || 150;
 // Lo no anotado se dice, no se rellena.
 function loadText(kind, x) {
   if (x.placas) return n(x.placas, Number.isInteger(x.placas) ? 0 : 1) + " placas";
@@ -4012,6 +4025,14 @@ function warmups(name, lb) {
   if (!["Sentadilla", "Press banca"].includes(name)) return [];
   return [[45, 10], [95, 5], [135, 3], [165, 3], [185, 2]].filter(([w]) => w < lb - 15).map(([w, reps]) => ({ lb: w, reps, warm: true, done: false }));
 }
+function makeExercise(date, name, count, reps, fixed, rest) {
+  const kind = kindOf(name), prev = lastTime(name, date), top = prev && work1(prev.ex).findLast((x) => x.lb !== null);
+  // Un peso de hace más de 60 días no sirve de referencia: se empieza con la barra y lo elige Juan.
+  const recent = top && delta(date, prev.date) <= 60;
+  const lb = fixed ?? (recent ? (kind === "bar" ? loads.findLast((w) => w <= top.lb) : top.lb) : kind === "bar" ? 45 : 0);
+  const set = () => ({ lb, reps, done: false });
+  return { name, kind, rest, unset: fixed === null ? (recent ? "last" : "none") : "", sets: [...warmups(name, lb), ...Array.from({ length: count }, set)] };
+}
 function plan(date) {
   const pause = PLAN.pausas.find((v) => date >= v.desde && date <= v.hasta);
   const day = PLAN.fechas[date] || pause || PLAN.semana[parse(date).getDay()];
@@ -4025,14 +4046,7 @@ function plan(date) {
     base.seconds = runGoal(base) * 60 || LASTSECONDS;
     base.km = Math.round((base.seconds / LASTSECONDS) * LASTRUN.km * 10) / 10;
   }
-  base.exercises = (day.ejercicios || []).map(([name, count, reps, fixed, rest]) => {
-    const kind = kindOf(name), prev = lastTime(name, date), top = prev && work1(prev.ex).findLast((x) => x.lb !== null);
-    // Un peso de hace más de 60 días no sirve de referencia: se empieza con la barra y lo elige Juan.
-    const recent = top && delta(date, prev.date) <= 60;
-    const lb = fixed ?? (recent ? (kind === "bar" ? loads.findLast((w) => w <= top.lb) : top.lb) : kind === "bar" ? 45 : 0);
-    const set = () => ({ lb, reps, done: false });
-    return { name, kind, rest, unset: fixed === null ? (recent ? "last" : "none") : "", sets: [...warmups(name, lb), ...Array.from({ length: count }, set)] };
-  });
+  base.exercises = (day.ejercicios || []).map((x) => makeExercise(date, ...x));
   return addPullTrial(base);
 }
 function addPullTrial(a){
@@ -4270,7 +4284,7 @@ function hero(a) {
   const sub = lifting ? (a.runLabel ? "Y " + a.runLabel.toLowerCase() + (runGoal(a) ? " · " + runGoalText(a) : "") : "") : a.type === "run" ? runGoalText(a) : a.sub || "Día libre";
   return `<section class="hero panel ${a.type}${selected?" preview":""}"><div class="design">${art}</div><div class="heroText">
  <div class="chip">${icon(lifting ? "bar" : a.type === "run" ? "run" : "moon", 18)} ${lifting ? "Fuerza" : a.type === "run" ? "Carrera" : "Pausa"}</div>
- <h2>${titleOf(a).replace(" ", "<br>")}</h2>${peakTag(a)}<p>${sub}</p></div>
+ <h2>${(a.free && a.exercises.length > 1 ? "Entreno libre" : titleOf(a)).replace(" ", "<br>")}</h2>${peakTag(a)}<p>${sub}</p></div>
  ${active ? weightButton("weightTag") : ""}</section>`;
 }
 function home() {
@@ -4285,7 +4299,7 @@ function home() {
  <section class="overview">${heading(sc.day === today ? "Hoy" : fdate(sc.day, { weekday: "long" }), btn("page:week", icon("week", 17) + fdate(sc.day, { day: "numeric", month: "long" }), "date"))}
  ${hero(a)}
  ${a.started ? `<div class="progressline">${lifting ? done(a) + " de " + sets(a).length + " series" : clock(a.seconds)} · En curso</div>` : ""}
- <div class="main-cta">${btn(action, icon(action === "start" ? "play" : "week", 18) + label, "primary")}</div>
+ <div class="main-cta">${btn(action, icon(action === "start" ? "play" : "week", 18) + label, "primary")}${a.type === "rest" ? btn("freeEdit", icon("plus", 18) + "Añadir entreno", "ghost wide") : a.free ? btn("freeEdit", icon("list", 18) + "Cambiar ejercicios", "ghost wide") : ""}</div>
  </section>
  <section class="plan panel">${lifting ? `<div class="section-title"><h2>Ejercicios</h2>${a.exercises.length ? weightButton("mini") : ""}</div><div class="rows">${exRows(a)}</div>${planNote(a)}${lastTimes(a)}` : a.type === "run" ? runPlan(a) : restPlan(a)}
  </section>
@@ -4296,6 +4310,7 @@ function home() {
 }
 function planNote(a) {
   const none = a.exercises.some((e) => e.unset === "none"), last = a.exercises.some((e) => e.unset === "last");
+  if (a.free) return none ? '<p class="note">Sin un peso reciente en algún ejercicio. Elígelo tú al empezar.</p>' : "";
   return none ? '<p class="note">El plan no fija el peso y no hay uno reciente. Elígelo tú al empezar.</p>' : last ? '<p class="note">El plan no fija el peso. Sale el de la última vez.</p>' : "";
 }
 // Última vez y consejo de progresión, de la propuesta de Forja.
@@ -4318,6 +4333,7 @@ function lastLine(name, kind, before) {
 // Si el título es solo uno de los ejercicios, se nombran todos los del día.
 function titleOf(a) {
   if (a.type !== "strength" || a.imported) return a.title;
+  if (a.free && !a.finished && a.exercises.length > 2) return "Entreno libre";
   const names = [...new Set(a.exercises.map((e) => (a.finished ? madeOnly(e) : e)).filter((e) => work1(e).length).map((e) => e.name))];
   if (!a.exercises.some((e) => e.name.startsWith(a.title)) || !names.length) return a.title;
   return names.length > 1 ? names.slice(0, -1).join(", ") + " y " + names.at(-1) : names[0];
@@ -4388,7 +4404,7 @@ function work(a) {
  <section class="lifts panel">
  <div class="section-title"><h2>${isBar ? "Peso total" : ex.kind === "bw" ? "Lastre" : "Peso"}</h2>${weightButton("mini", sc.ex)}</div>
  ${isBar ? btn("mount", gear(s.lb), "gearBtn", "Ver el montaje de " + weight(s.lb)) : kitView(ex,s.lb)}
- ${adjust("edit:lb", "peso", s.lb, isBar ? 45 : ex.kind === "bw" ? 0 : 5, isBar ? 395 : ex.kind==="db" ? 90 : 150, read)}
+ ${adjust("edit:lb", "peso", s.lb, isBar ? 45 : ex.kind === "bw" ? 0 : 5, topLoad(ex.kind), read)}
  ${isBar ? btn("mount", side.length ? "Por lado: " + side.join(" + ") + (side.length > 1 ? " = " + side.reduce((t, v) => t + v, 0) : "") + ` lb <small>(${kg(side.reduce((t, v) => t + v, 0))} kg)</small>` : "Solo la barra", "perSide") : ""}
  <div class="reps"><h2>Repeticiones</h2>${adjust("edit:reps", "repeticiones", s.reps, 1, 50, `<strong class="big">${s.reps}</strong>`)}</div>
  </section>
@@ -4744,7 +4760,7 @@ function openWeight(a,dir=0,requestedIndex){
  const lb=d.lb,render=weightFrame(e,lb);
  const count=work1(e).filter(x=>!x.done&&x.lb===d.old).length;
  showSheet(e.name,'<div class="weightPanel"><h3>'+(e.kind==='bw'?'Lastre':dbell?'Peso por mano':'Peso')+'</h3>'+render+
- (d.editable?adjust('weightStep','peso',lb,bar?45:e.kind==='bw'?0:5,bar?395:dbell?90:150,'<strong>'+loadText(e.kind,{lb})+'</strong>')+
+ (d.editable?adjust('weightStep','peso',lb,bar?45:e.kind==='bw'?0:5,topLoad(e.kind),'<strong>'+loadText(e.kind,{lb})+'</strong>')+
  btn('weightSave','Aplicar a '+count+(count===1?' serie':' series'),'primary'):'')+
  '<h3>Series de trabajo</h3>'+setGroups(e).map(({count,x})=>'<p>'+count+' × '+(x.reps??'?')+' · '+loadText(e.kind,x)+'</p>').join('')+weightHistory(a,e)+'</div>');
 }
@@ -4781,6 +4797,52 @@ function showPlates() {
  ${others ? `<label class="check"><input type="checkbox" id="bulk" ${bulk ? "checked" : ""}>También en las demás series pendientes de este ejercicio</label>` : ""}
  ${btn("apply", icon("check") + "Aplicar peso", "primary")}`,
   );
+}
+// Entreno libre: lo que Juan quiera hacer un día de descanso. Los nombres son los que admite Vega Brain.
+const FREE = {
+  Pierna: ["Sentadilla", "Sentadilla frontal", "Sentadilla Zercher", "Peso muerto", "Peso muerto rumano", "Power clean", "Buenos días", "Prensa", "Extensión de cuádriceps", "Curl femoral", "Gemelos", "Sentadilla a una pierna", "Subida al cajón", "Nórdico inverso"],
+  Pecho: ["Press banca", "Press banca agarre cerrado", "Press inclinado con barra", "Press banca con mancuernas", "Press inclinado con mancuernas", "Aperturas con mancuernas", "Fondos", "Flexiones", "Press de pecho en máquina", "Press inclinado en máquina", "Aperturas en máquina", "Apertura en polea"],
+  Espalda: ["Dominadas", "Remo con mancuerna", "Remo con barra", "Remo con pecho apoyado", "Remo en polea", "Remo a una mano", "Remo en máquina", "Remo alto", "Jalón al pecho", "Jalón a una mano", "Face pull"],
+  Hombro: ["Press militar", "Push press", "Press Arnold", "Elevaciones laterales", "Remo al mentón", "Encogimientos"],
+  "Brazo y abdomen": ["Curl de bíceps con mancuernas", "Curl de bíceps con barra", "Curl martillo", "Curl de bíceps tumbado", "Curl predicador", "Tríceps en polea", "Pies a la barra", "Elevación de piernas colgado", "Crunch en polea"],
+};
+let draftFree;
+function freeExercise(name) {
+  const prev = lastTime(name, sc.day), work = prev ? work1(prev.ex).filter((x) => x.done) : [];
+  const e = makeExercise(sc.day, name, clamp(work.length || 3, 1, 10), clamp(work.at(-1)?.reps || 8, 1, 50), kindOf(name) === "bw" ? 0 : null, kindOf(name) === "bar" ? 120 : 90);
+  // Sin peso reciente no se inventa: queda sin anotar hasta que lo elija.
+  if (e.unset === "none" && e.kind !== "bar") for (const x of e.sets) x.lb = null;
+  return e;
+}
+// No se puede quitar lo hecho, ni la última serie pendiente de un entreno con series hechas.
+const freeLeft = () => draftFree.exercises.flatMap((e) => e.sets).filter(open).length;
+const freeLocked = (count) => draftFree.exercises.some((e) => e.sets.some((x) => x.done)) && freeLeft() <= count;
+function freeSheet() {
+  const d = draftFree, used = d.exercises.map((e) => e.name), saved = db.sessions[sc.day]?.free;
+  const rows = d.exercises.map((e, i) => {
+    const work = work1(e), left = work.filter(open), started = e.sets.some((x) => x.done);
+    return `<div class="freeRow"><div><strong>${e.name}</strong>${btn("freeDrop:" + i, icon("close", 18), "key", "Quitar " + e.name, disabled(started || freeLocked(e.sets.filter(open).length)))}</div>
+ <div class="freeSteps">${adjust("freeSets:" + i, "series de " + e.name, work.length, left.length && work.length > 1 && !freeLocked(1) ? 1 : work.length, 10, `<strong>${work.length}</strong><small>${work.length === 1 ? "serie" : "series"}</small>`)}${adjust("freeReps:" + i, "repeticiones de " + e.name, (left[0] || work.at(-1)).reps, left.length ? 1 : 50, left.length ? 50 : 1, `<strong>${(left[0] || work.at(-1)).reps}</strong><small>rep.</small>`)}</div></div>`;
+  }).join("");
+  const list = Object.entries(FREE).map(([group, names]) => `<optgroup label="${group}">${names.filter((x) => !used.includes(x)).map((x) => `<option>${x}</option>`).join("")}</optgroup>`).join("");
+  showSheet(
+    "Tu entreno",
+    `<p class="note">Para el ${fdate(sc.day, { weekday: "long", day: "numeric", month: "long" })}. Los pesos los ajustas después, como siempre.</p>${rows}
+ <label class="pick freePick"><select id="freePick" aria-label="Añadir ejercicio"><option value="">Añadir ejercicio</option>${list}</select></label>
+ <label class="check"><input type="checkbox" id="freeRun" ${d.run ? "checked" : ""} ${d.runDone ? "disabled" : ""}>Con carrera</label>
+ ${btn("freeSave", icon("check") + "Guardar entreno", "primary", "", disabled(!d.exercises.length && !d.run))}
+ ${saved && !d.runDone && !d.exercises.some((e) => e.sets.some((x) => x.done)) ? btn("freeRemove", "Quitar y dejar descanso", "text wide") : ""}`,
+  );
+}
+function freeSave() {
+  const { exercises, run } = draftFree, old = db.sessions[sc.day]?.free ? db.sessions[sc.day] : plan(sc.day), lifting = exercises.length > 0;
+  const a = { ...old, free: true, sub: "", heavy: "", exercises, type: lifting ? "strength" : "run", title: lifting ? exercises[0].name : "Carrera libre", runLabel: run ? "Carrera libre" : "" };
+  if (run && !old.km) Object.assign(a, { km: LASTRUN.km, seconds: LASTSECONDS });
+  if (!run) Object.assign(a, { km: 0, seconds: 0 });
+  // Los índices pueden haber cambiado.
+  delete a.last;
+  db.sessions[sc.day] = a;
+  sc.preview = null;
 }
 function massSheet() {
   showSheet(
@@ -5193,6 +5255,40 @@ document.addEventListener("click", (ev) => {
       sc.section = key;
       sc.point = null;
       break;
+    case "freeEdit":
+      if (a.imported || a.finished || (a.type !== "rest" && !a.free)) return;
+      draftFree = { exercises: structuredClone(a.exercises), run: !!a.runLabel, runDone: !!a.runDone };
+      freeSheet();
+      return;
+    case "freeDrop":
+      draftFree.exercises.splice(k, 1);
+      freeSheet();
+      return;
+    case "freeSets": {
+      const e = draftFree.exercises[k], last = work1(e).at(-1);
+      if (v > 0) e.sets.push({ lb: last.lb, reps: last.reps, done: false });
+      else e.sets.splice(e.sets.findLastIndex((x) => !x.warm && open(x)), 1);
+      freeSheet();
+      return;
+    }
+    case "freeReps": {
+      const left = work1(draftFree.exercises[k]).filter(open), reps = clamp(left[0].reps + v, 1, 50);
+      for (const x of left) x.reps = reps;
+      freeSheet();
+      return;
+    }
+    case "freeSave":
+      freeSave();
+      sheet.close();
+      top = true;
+      break;
+    case "freeRemove":
+      delete db.sessions[sc.day];
+      sc.preview = null;
+      sc.working = false;
+      sheet.close();
+      top = true;
+      break;
     case "mass":
       draftMass = db.mass[today] ?? dataPoints().at(-1).value;
       massSheet();
@@ -5233,6 +5329,14 @@ document.addEventListener("change", (ev) => {
     showPlates();
   }
   if (input.id === "bulk") bulk = input.checked;
+  if (input.id === "freePick" && input.value) {
+    draftFree.exercises.push(freeExercise(input.value));
+    freeSheet();
+  }
+  if (input.id === "freeRun") {
+    draftFree.run = input.checked;
+    freeSheet();
+  }
 });
 document.addEventListener("input", (ev) => {
   if (ev.target.id === "massValue") {
