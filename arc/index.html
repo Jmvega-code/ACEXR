@@ -2155,6 +2155,8 @@ a.ghost { display: flex; align-items: center; justify-content: center; min-heigh
 @media(max-width:380px){.square.thumb{width:46px;height:46px}.thumb .gear{width:52px;height:46px}}
 .weekrow{padding-block:8px}
 .weekrow.now{padding-block:8px}
+.muscles .repsrow > div { flex-wrap: wrap; gap: 2px 12px; }
+.muscles .repsrow > div span { margin-left: auto; }
 .muscles .verdict { margin: 4px 0 2px; color: #fff; font-weight: 600; }
 .muscles .verdict.low { color: #ffcf8a; }
 .repsrow.low div span { color: #ffcf8a; }
@@ -4350,12 +4352,25 @@ function hero(a) {
  <h2>${(a.free && a.exercises.length > 1 ? "Entreno libre" : titleOf(a)).replace(" ", "<br>")}</h2>${peakTag(a)}<p>${sub}</p></div>
  ${active ? weightButton("weightTag") : ""}</section>`;
 }
-// Un ejercicio del garaje por músculo, para completar la semana.
-const PICK = { Hombro: "Press militar", Tríceps: "Press militar", Pecho: "Press banca con mancuernas", Espalda: "Remo con mancuerna", Bíceps: "Curl martillo", Cuádriceps: "Sentadilla frontal", Femoral: "Peso muerto rumano", Abdomen: "Pies a la barra" };
+// Priorizar el material disponible sin acumular ejercicios para déficits solapados.
+const PICK = ["Press banca con mancuernas","Remo con mancuerna","Sentadilla","Peso muerto rumano","Press militar","Dominadas","Pies a la barra","Curl martillo","Elevaciones laterales","Gemelos","Press banca agarre cerrado"];
 const weekOf = (date) => { const start = startOfWeek(date); return Array.from({ length: 7 }, (_, i) => get(plus(start, i))); };
 function fillFor(days) {
+  const missing = Object.fromEntries(muscleSets(days).map(m => [m.name, Math.max(0, LOW - m.all)]));
   const need = {};
-  for (const m of muscleSets(days).filter((m) => m.all < LOW)) need[PICK[m.name]] = clamp(Math.max(need[PICK[m.name]] || 0, Math.ceil((LOW - m.all) / workOf(PICK[m.name])[m.name])), 2, 4);
+  while (Object.keys(need).length < 3) {
+    let best = null, score = 0;
+    for (const name of PICK) {
+      if (need[name]) continue;
+      const value = Object.entries(workOf(name)).reduce((sum,[m,f]) => sum + Math.min(missing[m], 3*f)*f, 0);
+      if (value > score) { best = name; score = value; }
+    }
+    if (!best) break;
+    const parts = Object.entries(workOf(best));
+    const count = clamp(Math.ceil(Math.max(...parts.map(([m,f]) => missing[m]/f))), 1, 3);
+    need[best] = count;
+    for (const [m,f] of parts) missing[m] = Math.max(0, missing[m] - count*f);
+  }
   return Object.entries(need).map(([name, count]) => {
     const e = freeExercise(name), warm = e.sets.filter((x) => x.warm), last = work1(e).at(-1);
     e.sets = [...warm, ...Array.from({ length: count }, () => ({ ...last, done: false }))];
@@ -4368,7 +4383,8 @@ function restHint(a) {
   const days = weekOf(a.date), low = shortOn(days);
   if (!low.length) return "";
   const fill = fillFor(days).map((e) => e.name + " " + work1(e).length + " × " + work1(e)[0].reps).join(", ");
-  return `<div class="resthint"><p>${icon("bar", 16)} Van cortos esta semana: ${sayList(low)}</p><p class="note">Para completar: ${fill}.</p>${btn("freeFill", icon("plus", 18) + "Añadir entreno para completar", "ghost wide")}</div>`;
+  if (!fill) return "";
+  return `<div class="resthint"><p>${icon("bar", 16)} Entreno opcional</p><p class="note">Según las series hechas y previstas esta semana, podrías añadir ${fill}.</p>${btn("freeFill", icon("plus", 18) + "Revisar propuesta", "ghost wide")}</div>`;
 }
 function home() {
   const a = session(), lifting = a.type === "strength";
@@ -4496,6 +4512,7 @@ function work(a) {
  ${adjust("edit:lb", "peso", s.lb, isBar ? 45 : ex.kind === "bw" ? 0 : 5, topLoad(ex.kind), read)}
  ${isBar ? btn("mount", side.length ? "Por lado: " + side.join(" + ") + (side.length > 1 ? " = " + side.reduce((t, v) => t + v, 0) : "") + ` lb <small>(${kg(side.reduce((t, v) => t + v, 0))} kg)</small>` : "Solo la barra", "perSide") : ""}
  <div class="reps"><h2>Repeticiones</h2>${adjust("edit:reps", "repeticiones", s.reps, 1, 50, `<strong class="big">${s.reps}</strong>`)}</div>
+ ${s.warm ? "" : btn("technical", s.technical ? "Serie técnica · fuera del cómputo muscular" : "Marcar como serie técnica", "text wide", "", 'aria-pressed="' + !!s.technical + '"')}
  </section>
  ${isBar && !s.warm ? '<p class="note tip">La barra salta de 10 en 10 lb. Antes de subir, suma repeticiones o series.</p>' : ""}
  <div class="workbottom">${timer(a)}${next}</div>
@@ -4622,86 +4639,104 @@ function weekReps(days) {
   });
   return `<section class="panel weekreps"><div class="section-title"><h2>Repeticiones</h2>${icon("bar")}</div>${rows.join("")}<p class="note">El calentamiento cuenta desde el 75% del peso de trabajo. El recuadro blanco marca el objetivo.</p></section>`;
 }
-// Series por músculo (Juan, 2026-12-20). Directo cuenta 1 y de apoyo 0,5 (Pelland 2025, Sports Med).
-// Lo isométrico cuenta como secundario (decisión de Juan): abdomen en sentadilla, peso muerto y press militar; espalda alta en frontal y Zercher.
-// Por debajo de 4 a la semana se avisa: mínimo para no perder músculo en definición. Desde 10, para crecer.
-const MUSCLES = ["Pecho", "Espalda", "Hombro", "Bíceps", "Tríceps", "Cuádriceps", "Femoral", "Abdomen"], LOW = 4, GROW = 10;
-// Principal 1, secundario 0,5. Revisado ejercicio por ejercicio (Juan, 2026-12-20).
-// P pecho, E espalda, H hombro, B bíceps, T tríceps, Q cuádriceps, F femoral y glúteo, A abdomen.
+// Series equivalentes estimadas. Media serie indirecta según Pelland et al.
+// El cuarto de serie es un criterio de ARC. Cada región cuenta solo una vez.
+const MCODE = {
+  P:"Pecho", D:"Dorsal", E:"Espalda media y trapecio", H:"Deltoides anterior",
+  L:"Deltoides lateral", R:"Deltoides posterior", B:"Bíceps y braquial", T:"Tríceps",
+  V:"Antebrazo", Q:"Cuádriceps", F:"Isquios", G:"Glúteos", J:"Aductores",
+  C:"Gemelos", A:"Abdomen", S:"Erectores espinales"
+};
+const MUSCLES = Object.values(MCODE), LOW = 4, GROW = 10;
 const WORK = {
   "Press banca": "P1 T.5 H.5", "Press banca con mancuernas": "P1 T.5 H.5", "Press banca agarre cerrado": "P1 T1 H.5",
   "Press inclinado con barra": "P1 H.5 T.5", "Press inclinado con mancuernas": "P1 H.5 T.5", "Press inclinado en máquina": "P1 H.5 T.5",
-  "Press de pecho en máquina": "P1 T.5 H.5", Fondos: "P1 T1 H.5", Flexiones: "P1 T.5 H.5 A.5",
-  "Apertura en polea": "P1 H.5", "Aperturas con mancuernas": "P1 H.5", "Aperturas en máquina": "P1 H.5",
-  Dominadas: "E1 B.5", "Jalón al pecho": "E1 B.5", "Jalón a una mano": "E1 B.5",
-  "Remo con mancuerna": "E1 B.5 H.5", "Remo a una mano": "E1 B.5 H.5", "Remo con barra": "E1 B.5 H.5", "Remo en polea": "E1 B.5 H.5",
-  "Remo en máquina": "E1 B.5 H.5", "Remo con pecho apoyado": "E1 B.5 H.5", Encogimientos: "E1",
-  "Press militar": "H1 T.5 A.5", "Push press": "H1 T.5 Q.5 A.5", "Press Arnold": "H1 T.5", "Elevaciones laterales": "H1",
-  "Remo al mentón": "H1 E.5 B.5", "Remo alto": "H1 E.5 B.5", "Face pull": "H1 E.5",
-  "Curl de bíceps con barra": "B1", "Curl de bíceps con mancuernas": "B1", "Curl martillo": "B1", "Curl de bíceps tumbado": "B1", "Curl predicador": "B1",
-  "Tríceps en polea": "T1",
-  Sentadilla: "Q1 F.5 A.5", "Sentadilla frontal": "Q1 F.5 A.5 E.5", "Sentadilla Zercher": "Q1 F.5 A.5 E.5 B.5", "Sentadilla a una pierna": "Q1 F.5 A.5",
-  Prensa: "Q1 F.5", "Subida al cajón": "Q1 F.5", "Extensión de cuádriceps": "Q1", "Nórdico inverso": "Q1",
-  "Peso muerto": "F1 E.5 Q.5 A.5", "Peso muerto rumano": "F1 E.5", "Buenos días": "F1 E.5", "Power clean": "F1 Q.5 E.5 A.5", "Curl femoral": "F1",
-  "Pies a la barra": "A1", "Elevación de piernas colgado": "A1", "Crunch en polea": "A1", Gemelos: "",
+  "Press de pecho en máquina": "P1 T.5 H.5", Fondos: "P1 T1 H.5", Flexiones: "P1 T.5 H.5",
+  "Apertura en polea": "P1 H.25", "Aperturas con mancuernas": "P1 H.25", "Aperturas en máquina": "P1 H.25",
+  Dominadas: "D1 B.5 E.5 R.25 V.25", "Jalón al pecho": "D1 B.5 E.25 R.25", "Jalón a una mano": "D1 B.5 E.25",
+  "Remo con mancuerna": "D1 E1 B.5 R.5 V.25", "Remo a una mano": "D1 E1 B.5 R.5 V.25",
+  "Remo con barra": "D1 E1 B.5 R.5 S.25 V.25", "Remo en polea": "D1 E1 B.5 R.5 V.25",
+  "Remo en máquina": "D1 E1 B.5 R.5", "Remo con pecho apoyado": "D1 E1 B.5 R.5", Encogimientos: "E1 V.25",
+  "Press militar": "H1 L.5 T.5 E.25", "Push press": "H1 T.5 L.25 Q.25 G.25 E.25", "Press Arnold": "H1 L.5 T.5 E.25",
+  "Elevaciones laterales": "L1 E.25", "Remo al mentón": "L1 E.5 B.25", "Remo alto": "R1 E1 B.5 D.25", "Face pull": "R1 E.5 B.25",
+  "Curl de bíceps con barra": "B1 V.25", "Curl de bíceps con mancuernas": "B1 V.25", "Curl martillo": "B1 V1",
+  "Curl de bíceps tumbado": "B1 V.25", "Curl predicador": "B1 V.25", "Tríceps en polea": "T1",
+  Sentadilla: "Q1 G1 J.5 S.25", "Sentadilla frontal": "Q1 G.5 J.5 S.25", "Sentadilla Zercher": "Q1 G.5 J.5 E.25 S.25 A.25",
+  "Sentadilla a una pierna": "Q1 G1 J.25", Prensa: "Q1 G.5 J.5", "Subida al cajón": "Q1 G1 F.25",
+  "Extensión de cuádriceps": "Q1", "Nórdico inverso": "Q1",
+  "Peso muerto": "G1 F.5 Q.5 S.5 E.25 V.25 J.25", "Peso muerto rumano": "F1 G1 S.5 V.25 J.25",
+  "Buenos días": "F1 G1 S.5 J.25", "Power clean": "G1 Q1 E.5 F.5 C.25 S.25", "Curl femoral": "F1 C.25",
+  "Pies a la barra": "A1 D.25 V.25", "Elevación de piernas colgado": "A.5 V.25", "Crunch en polea": "A1", Gemelos: "C1",
 };
-const MCODE = { P: "Pecho", E: "Espalda", H: "Hombro", B: "Bíceps", T: "Tríceps", Q: "Cuádriceps", F: "Femoral", A: "Abdomen" };
-// Lo que no está en la tabla, por el nombre.
-const guessWork = (name) =>
-  /Pies a la barra|piernas colgado|Crunch/.test(name) ? "A1" : /femoral/.test(name) ? "F1" : /rumano|Buenos/.test(name) ? "F1 E.5"
-  : /muerto|clean/.test(name) ? "F1 E.5 Q.5 A.5" : /Jalón|Dominadas/.test(name) ? "E1 B.5" : /Remo al|Remo alto/.test(name) ? "H1 E.5 B.5" : /Remo/.test(name) ? "E1 B.5 H.5"
-  : /Apertura/.test(name) ? "P1 H.5" : /banca|inclinado|pecho|Fondos|Flexiones/.test(name) ? "P1 T.5 H.5" : /militar|Push/.test(name) ? "H1 T.5 A.5"
-  : /Arnold/.test(name) ? "H1 T.5" : /laterales|Face/.test(name) ? "H1" : /Sentadilla/.test(name) ? "Q1 F.5 A.5" : /Prensa|cajón/.test(name) ? "Q1 F.5"
-  : /cuádriceps|Nórdico/.test(name) ? "Q1" : /Curl/.test(name) ? "B1" : /Tríceps|francés/.test(name) ? "T1" : /Encog/.test(name) ? "E1" : "";
-const workOf = (name) => Object.fromEntries((WORK[name] ?? guessWork(name)).split(" ").filter(Boolean).map((x) => [MCODE[x[0]], Number(x.slice(1))]));
+function workOf(name) {
+  const key = isPullup(name) ? "Dominadas" : name;
+  if (!Object.hasOwn(WORK, key)) return {};
+  return Object.fromEntries(WORK[key].split(" ").map(x => [MCODE[x[0]], Number(x.slice(1))]));
+}
+function muscleDetail(name) {
+  const parts = Object.entries(workOf(name)).map(([m,f]) => m + " " + f*100 + " %");
+  if (/^(Pies a la barra|Elevación de piernas colgado)$/.test(name)) parts.push("Flexores de cadera 100 %");
+  if (name === "Face pull") parts.push("Rotadores externos 50 %");
+  if (name === "Flexiones") parts.push("Serrato anterior 25 %");
+  return parts.length ? '<p class="note">Por serie · ' + parts.join(" · ") + '</p>' : "";
+}
 function muscleSets(days) {
   const made = {}, plan = {};
   for (const a of days)
     for (const e of a.exercises)
       for (const [m, f] of Object.entries(workOf(e.name)))
-        for (const x of counted(e)) {
+        for (const x of work1(e)) {
+          if (x.technical || x.cut) continue;
           if (x.done) made[m] = (made[m] || 0) + f;
           else if (a.date >= today && !a.finished && !x.cut) plan[m] = (plan[m] || 0) + f;
         }
   return MUSCLES.map((name) => ({ name, made: made[name] || 0, all: (made[name] || 0) + (plan[name] || 0) }));
 }
-const half = (v) => n(v, Number.isInteger(v) ? 0 : 1);
+const formatSets = (v) => v.toLocaleString("es-ES", { maximumFractionDigits: 2 });
 const sayList = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l.at(-1) : l[0]);
 const shortOn = (days) => muscleSets(days).filter((m) => m.all < LOW).map((m) => m.name);
-// Color del músculo por series hechas: rojo sin nada, hacia naranja hasta el mínimo, naranja hasta crecer y verde desde 10.
+// Color según las series realizadas. Los umbrales son referencias visuales.
 function muscleColor(v) {
   const mix = (a, b, t) => "#" + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(i + 1, i + 3), 16) * (1 - t) + parseInt(b.slice(i + 1, i + 3), 16) * t).toString(16).padStart(2, "0")).join("");
   return v >= GROW ? "#3ecf6e" : v >= LOW ? "#ff9a1f" : mix("#e5484d", "#ff9a1f", v / LOW);
 }
-// Esquema delante y detrás. Hombro en los dos; tríceps, espalda y femoral detrás.
+// Mapa de las 16 regiones. Los deltoides laterales se ven en ambas vistas.
 function bodyMap(rows) {
   const c = Object.fromEntries(rows.map((m) => [m.name, muscleColor(m.made)]));
   const outline = `<path d="M26 5q-5 1-5 7l2 6-1 3-8 4-5 6-2 12-5 16 4 2 8-13 3-9 2 8-2 12-1 12 1 14 5 1 4-22 2-1 3 21 5 1 1-14-1-14-2-10 2-8 3 10 7 12 4-2-5-17-2-11-6-6-8-4-1-3 2-6q0-7-4-7z" fill="#272f38" stroke="#75808a" stroke-width="1.15"/>`;
   const part = (d, m) => `<path d="${d}" fill="${c[m]}"><title>${m}</title></path>`;
   const front = [
     part("M16 29q5-4 9 0v7l-7 1-4-4zM27 29q6-4 10 0l1 4-3 4-8-1z", "Pecho"),
-    part("M8 37q-1-11 11-12l-5 10zM33 25q11 1 11 12l-6-2z", "Hombro"),
-    part("M10 35l5-2 0 9-5 4zM37 33l5 2 0 11-5-4z", "Bíceps"),
+    part("M11 34Q12 27 19 25L14 34Z M33 25Q40 27 41 34L38 34Z","Deltoides anterior"),
+    part("M8 36Q8 28 15 26L10 36Z M37 26Q44 28 44 36L42 36Z","Deltoides lateral"),
+    part("M7 47L12 46L6 60L3 59Z M40 46L45 47L49 59L46 60Z","Antebrazo"),
+    part("M10 35l5-2 0 9-5 4zM37 33l5 2 0 11-5-4z", "Bíceps y braquial"),
     part("M20.5 38.5l4.8 1v4.3h-5zM26.7 39.5l4.8-1 .2 5.3h-5zM20.3 45.1h5v4.4l-4.7-.6zM26.7 45.1h5l-.3 3.8-4.7.6zM20.6 50.2l4.7.6v6.4l-3.6-3zM26.7 50.8l4.7-.6-1.1 4-3.6 3z", "Abdomen"),
     part("M17 50l8 5-3 14-5-1zM27 55l8-5 1 18-5 1z", "Cuádriceps"),
+    part("M25 56L22 69L25 63Z M27 56L30 69L27 63Z","Aductores"),
   ];
   const back = [
-    part("M17 27l8-4v23l-6-7zM27 23l8 4-2 12-6 7z", "Espalda"),
-    part("M8 37q-1-11 11-12l-5 10zM33 25q11 1 11 12l-6-2z", "Hombro"),
+    part("M16 27L25 22V38L21 33Z M27 22L36 27L31 33L27 38Z","Espalda media y trapecio"),
+    part("M17 30L24 39L22 47L19 43Z M35 30L28 39L30 47L33 43Z","Dorsal"),
+    part("M24 40H25V49L23 48Z M27 40H28L29 48L27 49Z","Erectores espinales"),
+    part("M8 37q-1-11 11-12l-5 10zM33 25q11 1 11 12l-6-2z", "Deltoides posterior"),
+    part("M8 36Q8 28 15 26L10 36Z M37 26Q44 28 44 36L42 36Z","Deltoides lateral"),
     part("M10 35l5-2 0 9-5 4zM37 33l5 2 0 11-5-4z", "Tríceps"),
-    part("M18 47l7 3v9l-8-2zM27 50l7-3 2 10-9 2zM17 59l8 2-4 10-4-1zM27 61l8-2 1 11-5 1z", "Femoral"),
+    part("M18 47l7 3v9l-8-2zM27 50l7-3 2 10-9 2z", "Glúteos"),
+    part("M17 59l8 2-4 10-4-1zM27 61l8-2 1 11-5 1z", "Isquios"),
+    part("M17 72H23L21 84H18Z M30 72H36L35 84H32Z","Gemelos"),
   ];
-  const fig = (parts, label) => `<figure><svg viewBox="0 0 52 78" role="img" aria-label="${label}">${outline}${parts.join("")}</svg><figcaption>${label}</figcaption></figure>`;
-  const key = [["Falta", muscleColor(0)], ["Mantener · " + LOW, muscleColor(LOW)], ["Crecer · " + GROW, muscleColor(GROW)]];
+  const fig = (parts, label) => `<figure><svg viewBox="0 0 52 89" role="img" aria-label="${label}">${outline}${parts.join("")}</svg><figcaption>${label}</figcaption></figure>`;
+  const key = [["0 series", muscleColor(0)], [LOW + " series", muscleColor(LOW)], [GROW + " o más", muscleColor(GROW)]];
   return `<div class="bodymap">${fig(front, "Delante")}${fig(back, "Detrás")}</div><div class="bodykey">${key.map(([t, col]) => `<span><i style="background:${col}"></i>${t}</span>`).join("")}</div>`;
 }
 function weekMuscles(days) {
   const rows = muscleSets(days), low = rows.filter((m) => m.all < LOW).map((m) => m.name);
   const lines = rows.map((m) => {
     const max = Math.max(GROW * 1.2, m.all), w = (v) => (100 * v) / max + "%", plan = m.all > m.made;
-    return `<div class="repsrow${m.all < LOW ? " low" : ""}"><div><strong>${m.name}</strong><span><b>${half(m.made)}</b> hechas${plan ? ` · ${half(m.all)} previstas` : ""}${m.all < LOW ? ` · faltan ${half(LOW - m.all)}` : ""}</span></div><span class="track"><i style="width:${w(m.all)}"></i><i class="lit" style="width:${w(m.made)};background:${muscleColor(m.made)}"></i><u style="left:${w(LOW)};width:${w(GROW - LOW)}"></u></span></div>`;
+    return `<div class="repsrow${m.all < LOW ? " low" : ""}"><div><strong>${m.name}</strong><span><b>${formatSets(m.made)}</b> hechas${plan ? ` · ${formatSets(m.all)} previstas` : ""}${m.all < LOW ? ` · faltan ${formatSets(LOW - m.all)}` : ""}</span></div><span class="track"><i style="width:${w(m.all)}"></i><i class="lit" style="width:${w(m.made)};background:${muscleColor(m.made)}"></i><u style="left:${w(LOW)};width:${w(GROW - LOW)}"></u></span></div>`;
   });
-  return `<section class="panel weekreps muscles"><div class="section-title"><h2>Series por músculo</h2>${icon("bar")}</div>${bodyMap(rows)}<p class="verdict${low.length ? " low" : ""}">${low.length ? "Por debajo de " + LOW + ": " + sayList(low) : "Todos llegan a " + LOW + " series"}</p>${lines.join("")}<p class="note">El músculo secundario cuenta media serie, también si trabaja en isométrico: la banca suma 0,5 a tríceps y hombro, y la sentadilla, 0,5 a femoral y abdomen. El recuadro va de ${LOW} series, para mantener, a ${GROW}, para crecer.</p></section>`;
+  return `<section class="panel weekreps muscles"><div class="section-title"><h2>Series por músculo</h2>${icon("bar")}</div>${bodyMap(rows)}<p class="verdict${low.length ? " low" : ""}">${low.length ? "Por debajo de " + LOW + ": " + sayList(low) : "Todos llegan a " + LOW + " series"}</p>${lines.join("")}<p class="note">Cada serie suma 1 al grupo principal, 0,5 al secundario o 0,25 si su aporte es menor. Son estimaciones. El mapa muestra lo hecho. Las previsiones incluyen lo pendiente. Se excluyen calentamientos y series técnicas.</p></section>`;
 }
 // Decisión de Juan (2026-12-18): AceXR elige el reto y lo hace también en día pesado. Solo avisan el dolor y el esfuerzo.
 const protocols = {
@@ -4944,7 +4979,7 @@ function openWeight(a,dir=0,requestedIndex){
  showSheet(e.name,'<div class="weightPanel"><h3>'+(e.kind==='bw'?'Lastre':dbell?'Peso por mano':'Peso')+'</h3>'+render+
  (d.editable?adjust('weightStep','peso',lb,bar?45:e.kind==='bw'?0:5,topLoad(e.kind),'<strong>'+loadText(e.kind,{lb})+'</strong>')+
  btn('weightSave','Aplicar a '+count+(count===1?' serie':' series'),'primary'):'')+
- '<h3>Series de trabajo</h3>'+setGroups(e).map(({count,x})=>'<p>'+count+' × '+(x.reps??'?')+' · '+loadText(e.kind,x)+'</p>').join('')+weightHistory(a,e)+'</div>');
+ '<h3>Series de trabajo</h3>'+setGroups(e).map(({count,x})=>'<p>'+count+' × '+(x.reps??'?')+' · '+loadText(e.kind,x)+'</p>').join('')+muscleDetail(e.name)+weightHistory(a,e)+'</div>');
 }
 function showSheet(title, body) {
   sheet.innerHTML = `<div class="section-title"><h2 id="sheetTitle">${title}</h2>${btn("close", icon("close", 22), "key", "Cerrar")}</div>${body}`;
@@ -4983,8 +5018,8 @@ function showPlates() {
 // Entreno libre: lo que Juan quiera hacer un día de descanso. Solo lo que sale con el material de su garaje
 // (Vega Brain, home-gym.md): sin poleas ni máquinas. Los nombres son los que admite Vega Brain.
 const FREE = {
-  Pierna: ["Sentadilla", "Sentadilla frontal", "Sentadilla Zercher", "Peso muerto", "Peso muerto rumano"],
-  Pecho: ["Press banca", "Press inclinado con barra", "Press banca con mancuernas", "Press inclinado con mancuernas", "Flexiones"],
+  Pierna: ["Sentadilla", "Sentadilla frontal", "Sentadilla Zercher", "Peso muerto", "Peso muerto rumano", "Gemelos"],
+  Pecho: ["Press banca", "Press banca agarre cerrado", "Press inclinado con barra", "Press banca con mancuernas", "Press inclinado con mancuernas", "Flexiones"],
   Espalda: ["Dominadas", "Remo con mancuerna", "Remo con barra"],
   Hombro: ["Press militar", "Press Arnold", "Elevaciones laterales"],
   "Brazo y abdomen": ["Curl de bíceps con barra", "Curl de bíceps con mancuernas", "Curl martillo", "Pies a la barra"],
@@ -5304,6 +5339,11 @@ document.addEventListener("click", (ev) => {
     case "next":
       [sc.ex, sc.set] = pointer(a);
       break;
+    case "technical": {
+      if (!sc.working || !a.started || a.finished || a.imported || currentSet().warm) return;
+      currentSet().technical = !currentSet().technical;
+      break;
+    }
     case "edit": {
       const s = currentSet();
       if (key === "lb") {
