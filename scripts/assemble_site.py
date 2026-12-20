@@ -82,7 +82,8 @@ def arc_files(root):
         raise ValueError("Pesos de lastre no válidos.")
     # La ficha Peso usa la misma foto recortada.
     kinds = ["lastre"] + (["recorte"] if "./recorte-" in html else [])
-    return ARC | {f"arc/{kind}-{lb:03d}.webp" for lb in weights for kind in kinds}
+    free = {"arc/free.webp"} if "./free.webp" in html else set()
+    return ARC | free | {f"arc/{kind}-{lb:03d}.webp" for lb in weights for kind in kinds}
 
 
 def versioned_arc(root):
