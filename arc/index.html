@@ -2155,6 +2155,11 @@ a.ghost { display: flex; align-items: center; justify-content: center; min-heigh
 @media(max-width:380px){.square.thumb{width:46px;height:46px}.thumb .gear{width:52px;height:46px}}
 .weekrow{padding-block:8px}
 .weekrow.now{padding-block:8px}
+.muscles .verdict { margin: 4px 0 2px; color: #fff; font-weight: 600; }
+.muscles .verdict.low { color: #ffcf8a; }
+.repsrow.low div span { color: #ffcf8a; }
+.repsrow.low .track i.lit { background: #ffb648; }
+.resthint { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: #ffcf8a; font-size: 15px; }
 
 </style>
 
@@ -4337,6 +4342,12 @@ function hero(a) {
  <h2>${(a.free && a.exercises.length > 1 ? "Entreno libre" : titleOf(a)).replace(" ", "<br>")}</h2>${peakTag(a)}<p>${sub}</p></div>
  ${active ? weightButton("weightTag") : ""}</section>`;
 }
+// En descanso de esta semana, qué músculos van cortos, para elegir el entreno libre.
+function restHint(a) {
+  if (a.type !== "rest" || a.date < today) return "";
+  const start = startOfWeek(a.date), low = shortOn(Array.from({ length: 7 }, (_, i) => get(plus(start, i))));
+  return low.length ? `<p class="resthint">${icon("bar", 16)} Van cortos esta semana: ${sayList(low)}</p>` : "";
+}
 function home() {
   const a = session(), lifting = a.type === "strength";
   if (sc.running && !a.imported) return run(a);
@@ -4348,6 +4359,7 @@ function home() {
   return `<div class="home-grid">
  <section class="overview">${heading(sc.day === today ? "Hoy" : fdate(sc.day, { weekday: "long" }), btn("page:week", icon("week", 17) + fdate(sc.day, { day: "numeric", month: "long" }), "date"))}
  ${hero(a)}
+ ${restHint(a)}
  ${a.started ? `<div class="progressline">${lifting ? done(a) + " de " + sets(a).length + " series" : clock(a.seconds)} · En curso</div>` : ""}
  <div class="main-cta">${btn(action, icon(action === "start" ? "play" : "week", 18) + label, "primary")}${a.type === "rest" ? btn("freeEdit", icon("plus", 18) + "Añadir entreno", "ghost wide") : a.free ? btn("freeEdit", icon("list", 18) + "Cambiar ejercicios", "ghost wide") : ""}</div>
  </section>
@@ -4554,7 +4566,7 @@ function weekView() {
   return `<div class="weekly">${heading("Semana", btn("week:0", sc.week === 0 ? "Esta semana" : "Volver a hoy", "mini"))}
  <div class="panel"><div class="weeknav">${btn("week:-1", icon("minus"), "key", "Semana anterior", disabled(sc.week <= -140))}<strong>${short(start)} – ${short(end)}</strong>${btn("week:1", icon("plus"), "key", "Semana siguiente", disabled(sc.week >= 8))}</div>
  <div class="weekcount">${graphRing(finished / total)}<div><strong>${finished} de ${days.filter((a) => a.type !== "rest").length} sesiones</strong><p>${days.filter((a) => a.type === "strength").length} de fuerza · ${days.filter((a) => a.runLabel || a.km).length} con carrera</p></div></div>
- <div class="days">${days.map((a) => btn("date:" + a.date, `<span class="daynum">${fdate(a.date, { weekday: "short" })}<b>${parse(a.date).getDate()}</b></span><span class="square thumb">${dayThumb(a)}</span><span class="desc"><strong>${titleOf(a)}</strong><span>${a.date === today ? "Hoy · " : ""}${a.finished ? (a.exercises.length ? seriesText(a) : "Completado") : a.started ? seriesText(a) : a.type === "rest" ? a.sub || "Descanso" : a.type === "run" ? runGoalText(a) : a.exercises.reduce((t, e) => t + work1(e).length, 0) + " series" + (a.runLabel ? " y " + (runGoal(a) ? runGoal(a) + " min de " : "") + "carrera" : "")}</span></span>${peakTag(a, "row")}${a.finished ? icon("check", 19) : a.started ? icon("play", 15) : a.type === "rest" ? "" : icon("circle", 17)}`, "weekrow " + (a.date === today ? "now " : "") + (a.finished ? "complete" : ""))).join("")}</div></div>${weekReps(days)}</div>`;
+ <div class="days">${days.map((a) => btn("date:" + a.date, `<span class="daynum">${fdate(a.date, { weekday: "short" })}<b>${parse(a.date).getDate()}</b></span><span class="square thumb">${dayThumb(a)}</span><span class="desc"><strong>${titleOf(a)}</strong><span>${a.date === today ? "Hoy · " : ""}${a.finished ? (a.exercises.length ? seriesText(a) : "Completado") : a.started ? seriesText(a) : a.type === "rest" ? a.sub || "Descanso" : a.type === "run" ? runGoalText(a) : a.exercises.reduce((t, e) => t + work1(e).length, 0) + " series" + (a.runLabel ? " y " + (runGoal(a) ? runGoal(a) + " min de " : "") + "carrera" : "")}</span></span>${peakTag(a, "row")}${a.finished ? icon("check", 19) : a.started ? icon("play", 15) : a.type === "rest" ? "" : icon("circle", 17)}`, "weekrow " + (a.date === today ? "now " : "") + (a.finished ? "complete" : ""))).join("")}</div></div>${weekReps(days)}${weekMuscles(days)}</div>`;
 }
 // Peso máximo del día, sin calentamiento. Antes de acabar cuenta también lo pendiente, así que sube al cambiarlo.
 // Manda la barra; si no hay, mancuernas, y después el lastre.
@@ -4587,6 +4599,44 @@ function weekReps(days) {
     return `<div class="repsrow"><div><strong>${name}</strong><span><b>${made}</b> hechas${plan ? ` · ${made + plan} previstas` : ""}</span></div><span class="track"><i style="width:${w(made + plan)}"></i><i class="lit" style="width:${w(made)}"></i><u style="left:${w(lo)};width:${w(hi - lo)}"></u></span><small>Objetivo: ${lo} a ${hi}</small></div>`;
   });
   return `<section class="panel weekreps"><div class="section-title"><h2>Repeticiones</h2>${icon("bar")}</div>${rows.join("")}<p class="note">El calentamiento cuenta desde el 75% del peso de trabajo. El recuadro blanco marca el objetivo.</p></section>`;
+}
+// Series por músculo (Juan, 2026-12-20). Directo cuenta 1 y de apoyo 0,5 (Pelland 2024).
+// Por debajo de 4 a la semana se avisa: mínimo para no perder músculo en definición. Desde 10, para crecer.
+const MUSCLES = ["Pecho", "Espalda", "Hombro", "Bíceps", "Tríceps", "Cuádriceps", "Femoral", "Abdomen"], LOW = 4, GROW = 10;
+const workOf = (name) =>
+  /Pies a la barra|piernas colgado|Crunch/.test(name) ? { Abdomen: 1 }
+  : /femoral|rumano|Buenos|Nórdico/.test(name) ? { Femoral: 1 }
+  : /muerto|clean/.test(name) ? { Femoral: 1, Espalda: 0.5, Cuádriceps: 0.5 }
+  : /Remo alto|mentón|laterales|Face/.test(name) ? { Hombro: 1 }
+  : /militar|Push|Arnold/.test(name) ? { Hombro: 1, Tríceps: 0.5 }
+  : /Apertura/.test(name) ? { Pecho: 1 }
+  : /banca|pecho|inclinado|Fondos|Flexiones/.test(name) ? { Pecho: 1, Tríceps: 0.5, Hombro: 0.5 }
+  : /Dominadas|Remo|Jalón/.test(name) ? { Espalda: 1, Bíceps: 0.5 }
+  : /Encog/.test(name) ? { Espalda: 1 }
+  : /Sentadilla|Prensa|cuádriceps|cajón/.test(name) ? { Cuádriceps: 1, Femoral: 0.5 }
+  : /Curl/.test(name) ? { Bíceps: 1 }
+  : /Tríceps|francés/.test(name) ? { Tríceps: 1 } : {};
+function muscleSets(days) {
+  const made = {}, plan = {};
+  for (const a of days)
+    for (const e of a.exercises)
+      for (const [m, f] of Object.entries(workOf(e.name)))
+        for (const x of counted(e)) {
+          if (x.done) made[m] = (made[m] || 0) + f;
+          else if (a.date >= today && !a.finished && !x.cut) plan[m] = (plan[m] || 0) + f;
+        }
+  return MUSCLES.map((name) => ({ name, made: made[name] || 0, all: (made[name] || 0) + (plan[name] || 0) }));
+}
+const half = (v) => n(v, Number.isInteger(v) ? 0 : 1);
+const sayList = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l.at(-1) : l[0]);
+const shortOn = (days) => muscleSets(days).filter((m) => m.all < LOW).map((m) => m.name);
+function weekMuscles(days) {
+  const rows = muscleSets(days), low = rows.filter((m) => m.all < LOW).map((m) => m.name);
+  const lines = rows.map((m) => {
+    const max = Math.max(GROW * 1.2, m.all), w = (v) => (100 * v) / max + "%", plan = m.all > m.made;
+    return `<div class="repsrow${m.all < LOW ? " low" : ""}"><div><strong>${m.name}</strong><span><b>${half(m.made)}</b> hechas${plan ? ` · ${half(m.all)} previstas` : ""}${m.all < LOW ? ` · faltan ${half(LOW - m.all)}` : ""}</span></div><span class="track"><i style="width:${w(m.all)}"></i><i class="lit" style="width:${w(m.made)}"></i><u style="left:${w(LOW)};width:${w(GROW - LOW)}"></u></span></div>`;
+  });
+  return `<section class="panel weekreps muscles"><div class="section-title"><h2>Series por músculo</h2>${icon("bar")}</div><p class="verdict${low.length ? " low" : ""}">${low.length ? "Por debajo de " + LOW + ": " + sayList(low) : "Todos llegan a " + LOW + " series"}</p>${lines.join("")}<p class="note">De apoyo cuenta media serie: la banca suma 0,5 a tríceps y hombro. El recuadro va de ${LOW} series, para mantener, a ${GROW}, para crecer.</p></section>`;
 }
 // Decisión de Juan (2026-12-18): AceXR elige el reto y lo hace también en día pesado. Solo avisan el dolor y el esfuerzo.
 const protocols = {
