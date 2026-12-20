@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "about": "Mini mapas cenitales a escala de stages AceXR. Incluye 11 planos oficiales (SCSA y Bill Drill, approximate: false/omitido) y 14 planos aproximados (approximate: true) estimados a partir de diagramas oficiales USPSA/SHOOT SIG y capturas reales de AceXR.",
+    "about": "Mini mapas cenitales a escala de stages AceXR. Incluye 11 planos oficiales (SCSA y Bill Drill, approximate: false/omitido) y 16 planos aproximados (approximate: true) estimados a partir de diagramas oficiales USPSA/SHOOT SIG y capturas reales de AceXR.",
     "units": "yd; x_yd lateral (0 = centro de la caja / linea central), y_yd distancia hacia adelante desde la caja.",
     "omitted": {
       "Target Identification": "Ejercicio libre de Skill Academy (sin puntuacion en 0 ni disposicion fija).",
@@ -1625,6 +1625,157 @@
       ],
       "dist_min_yd": 3.5,
       "dist_max_yd": 6.5
+    },
+    "Clamshell II": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR + vídeo",
+      "source_url": "https://www.youtube.com/watch?v=xrNvaTCrb00&t=594s",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -1.7,
+          "y_yd": 8,
+          "shape": "metric",
+          "size_label": "clamshell"
+        },
+        {
+          "id": "P1",
+          "x_yd": -0.4,
+          "y_yd": 9,
+          "shape": "popper"
+        },
+        {
+          "id": "P2",
+          "x_yd": 0.3,
+          "y_yd": 9,
+          "shape": "popper"
+        },
+        {
+          "id": "T2",
+          "x_yd": 1.2,
+          "y_yd": 8.6,
+          "shape": "metric",
+          "size_label": "péndulo"
+        },
+        {
+          "id": "NS",
+          "x_yd": 1.7,
+          "y_yd": 8.2,
+          "shape": "metric",
+          "no_shoot": true
+        }
+      ],
+      "dist_min_yd": 8,
+      "dist_max_yd": 9
+    },
+    "Ink": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR, solo lo visible; al fondo, 6 platos a ~24 yd",
+      "units": "yd",
+      "box_size_yd": 3,
+      "boxes": [
+        {
+          "label": "Caja",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -0.85,
+          "y1_yd": 0.5,
+          "x2_yd": -1.15,
+          "y2_yd": 5.8
+        },
+        {
+          "x1_yd": 0.7,
+          "y1_yd": 0.5,
+          "x2_yd": 0.45,
+          "y2_yd": 5.8
+        },
+        {
+          "x1_yd": 2.3,
+          "y1_yd": 6.7,
+          "x2_yd": 4.1,
+          "y2_yd": 6.7
+        },
+        {
+          "x1_yd": 0.5,
+          "y1_yd": 6.8,
+          "x2_yd": 1.1,
+          "y2_yd": 6.8
+        },
+        {
+          "x1_yd": -1.75,
+          "y1_yd": 6.95,
+          "x2_yd": -1.2,
+          "y2_yd": 6.95
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -2,
+          "y_yd": 1.8,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -0.1,
+          "y_yd": 1.6,
+          "shape": "metric"
+        },
+        {
+          "id": "P1",
+          "x_yd": -3,
+          "y_yd": 6.1,
+          "shape": "popper"
+        },
+        {
+          "id": "NS",
+          "x_yd": -2.1,
+          "y_yd": 6.1,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "P2",
+          "x_yd": -2.1,
+          "y_yd": 6.8,
+          "shape": "popper"
+        },
+        {
+          "id": "T3",
+          "x_yd": -1.4,
+          "y_yd": 7.4,
+          "shape": "metric",
+          "size_label": "móvil"
+        },
+        {
+          "id": "P3",
+          "x_yd": 3.8,
+          "y_yd": 3.6,
+          "shape": "popper"
+        },
+        {
+          "id": "T4",
+          "x_yd": 3.8,
+          "y_yd": 7.9,
+          "shape": "metric",
+          "size_label": "péndulo"
+        }
+      ],
+      "dist_min_yd": 1.6,
+      "dist_max_yd": 24
     }
   }
 }
