@@ -83,7 +83,29 @@ def arc_files(root):
     # La ficha Peso usa la misma foto recortada.
     kinds = ["lastre"] + (["recorte"] if "./recorte-" in html else [])
     free = {"arc/free.webp"} if "./free.webp" in html else set()
-    return ARC | free | {f"arc/{kind}-{lb:03d}.webp" for lb in weights for kind in kinds}
+    return ARC | free | widget_files(root) | {f"arc/{kind}-{lb:03d}.webp" for lb in weights for kind in kinds}
+
+
+DIA = {"fecha", "titulo", "descanso", "ejercicios", "carrera", "minutos"}
+EJERCICIO = {"nombre", "series", "reps", "lb"}
+
+
+def widget_files(root):
+    """Lo que lee el widget «Today»: el plan de cada día (sin motivos de los descansos) y la foto de Echo."""
+    out = set()
+    if (root / "arc/dias.json").exists():
+        dias = json.loads((root / "arc/dias.json").read_text(encoding="utf-8"))
+        if set(dias) != {"creado", "dias"}:
+            raise ValueError("arc/dias.json no tiene los apartados previstos.")
+        for d in dias["dias"]:
+            if not set(d) <= DIA or any(not set(e) <= EJERCICIO for e in d.get("ejercicios", [])):
+                raise ValueError("arc/dias.json lleva campos no previstos.")
+            if "descanso" in d and (d["titulo"] != "Descanso" or d["descanso"] not in ("Sin entreno", "Descanso total")):
+                raise ValueError("arc/dias.json no debe llevar el motivo de un descanso.")
+        out.add("arc/dias.json")
+    if (root / "arc/echo.jpg").exists():
+        out.add("arc/echo.jpg")
+    return out
 
 
 def versioned_arc(root):
