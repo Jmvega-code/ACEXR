@@ -4579,7 +4579,7 @@ function summary(a) {
  <h1>${titleOf(a)}</h1>${peakTag(a)}
  <div class="facts">${facts}</div>
  ${madeList(a)}
- ${local ? (db.vbAuto ? btn("vbSend","Reenviar a ARC VB","ghost wide") + '<p class="note">Si cambias el esfuerzo o el dolor, reenvía la sesión. Comprueba el archivo en iCloud.</p>' : "") + btn("share", icon("list", 18) + "Importar", "ghost wide") + btn("reopen", icon("undo", 18) + (lift ? "Reabrir entreno" : "Reabrir carrera"), "ghost wide reopen") : ""}
+ ${local ? btn("share", icon("list", 18) + "Importar", "ghost wide") + btn("reopen", icon("undo", 18) + (lift ? "Reabrir entreno" : "Reabrir carrera"), "ghost wide reopen") : ""}
  </section>
  <section class="panel scores"><div class="section-title"><h2>¿Cómo fue?</h2>${icon("pulse")}</div>
  ${local ? `<p class="note">${a.rpe === 8 && !a.pain ? "RPE 8 y dolor 0 por defecto. Cámbialos solo si fueron distintos." : "Esfuerzo y dolor actualizados."}</p>${rating(a, "rate")}` : `<div class="facts">${fact("Esfuerzo · RPE", a.rpeText || "Sin anotar") + fact("Dolor", score(a.pain))}</div>`}</section>
@@ -5382,10 +5382,11 @@ document.addEventListener("click", (ev) => {
       toast(!writable ? "No se pudo guardar el ajuste" : db.vbAuto ? "Atajo activado" : "Atajo desactivado");
       return;
     case "vbSend": if (db.vbAuto) openVB(a); return;
+    case "vbSendNow": sheet.close(); openVB(a); return;
     case "info":
       showSheet(
         "Obsidian Arc",
-        `<p>El historial sale de Vega Brain: ${sesiones.length} sesiones y ${carreras.length} carreras, hasta el ${short(HISTDATES.at(-1))}.</p><p>El entreno se guarda en este dispositivo. Puedes usar «Importar» o configurar un atajo de iPhone.</p>${btn("vbConfig", "Vega Brain · " + (db.vbAuto ? "Atajo activo" : "Configurar atajo"), "ghost wide")}
+        `<p>El historial sale de Vega Brain: ${sesiones.length} sesiones y ${carreras.length} carreras, hasta el ${short(HISTDATES.at(-1))}.</p><p>El entreno se guarda en este dispositivo. Para pasarlo a Vega Brain, usa «Importar» en el resumen: allí está también el atajo.</p>
    <p>Si no cambias nada, queda RPE 8 y dolor 0.</p>${btn("askReset", icon("restart") + "Borrar lo marcado aquí", "ghost wide")}`,
       );
       return;
@@ -5405,7 +5406,10 @@ document.addEventListener("click", (ev) => {
       showSheet("Reglas de tiro", "<p><b>Solo precisión</b> si el dolor pasa de 3 o el esfuerzo (RPE) es 9 o más.</p><p><b>El reto que toque</b> el resto de días, también con banca o tirón pesados: lo elige AceXR.</p><p class='note'>Es solo un consejo. Decides tú.</p>");
       return;
     case "share":
-      showSheet("Importar", `<p class="note">Copia este texto y pégaselo a Claude.</p><textarea id="shareText" readonly rows="9">${shareText(a)}</textarea>${btn("copy", icon("check") + "Copiar", "primary")}`);
+      // Las dos formas de pasar el entreno a Vega Brain, juntas (Juan, 2026-12-20): el atajo «ARC VB» o copiar el texto.
+      showSheet("Importar", `${btn("vbSendNow", icon("check") + "Mandar a Vega Brain", "primary")}<p class="note">${db.vbAuto ? "Se manda solo al terminar. Vuelve a mandarlo si corriges algo, como el esfuerzo o el dolor." : "Usa tu atajo «ARC VB», que lo guarda en iCloud Drive › Arc."}</p>
+ <p class="note">O copia este texto y pégaselo a Claude.</p><textarea id="shareText" readonly rows="7">${shareText(a)}</textarea>${btn("copy", icon("list", 18) + "Copiar texto", "ghost wide")}
+ ${btn("vbConfig", "Configurar el atajo" + (db.vbAuto ? " · envío al terminar activado" : ""), "text wide")}`);
       return;
     case "copy": {
       const box = $("#shareText");
