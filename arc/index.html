@@ -4579,7 +4579,7 @@ function summary(a) {
  <h1>${titleOf(a)}</h1>${peakTag(a)}
  <div class="facts">${facts}</div>
  ${madeList(a)}
- ${local ? btn("cloud", icon("check", 18) + "Guardar en iCloud", "ghost wide") + btn("share", icon("list", 18) + "Importar", "ghost wide") + btn("reopen", icon("undo", 18) + (lift ? "Reabrir entreno" : "Reabrir carrera"), "ghost wide reopen") : ""}
+ ${local ? btn("share", icon("list", 18) + "Importar", "ghost wide") + btn("reopen", icon("undo", 18) + (lift ? "Reabrir entreno" : "Reabrir carrera"), "ghost wide reopen") : ""}
  </section>
  <section class="panel scores"><div class="section-title"><h2>¿Cómo fue?</h2>${icon("pulse")}</div>
  ${local ? `<p class="note">${a.rpe === 8 && !a.pain ? "RPE 8 y dolor 0 por defecto. Cámbialos solo si fueron distintos." : "Esfuerzo y dolor actualizados."}</p>${rating(a, "rate")}` : `<div class="facts">${fact("Esfuerzo · RPE", a.rpeText || "Sin anotar") + fact("Dolor", score(a.pain))}</div>`}</section>
@@ -4604,43 +4604,6 @@ function shareText(a) {
     ...(a.runDone ? [`- Carrera: ${n(a.km, 1)} km en ${clock(a.seconds)}`] : []),
     `RPE ${a.rpe}, dolor ${a.pain}.`,
   ].join("\n");
-}
-// Archivo para Vega Brain (Juan, 2026-12-20): al terminar se abre Compartir y se guarda en iCloud Drive › Arc.
-// Cada noche, una tarea del Mac lo apunta con apuntar.py. Sin archivo, el día queda como descanso.
-const hms = (secs) => { const t = Math.round(secs || 0); return Math.floor(t / 3600) + ":" + pad(Math.floor((t % 3600) / 60)) + ":" + pad(t % 60); };
-function vbEntry(a) {
-  const unit = (e, x) => x.placas ? { peso: x.placas, unidad: "placas" } : x.lb === null || x.lb === undefined ? { peso: null, unidad: null } : e.kind === "bw" && !x.lb ? { peso: 0, unidad: "corporal" } : { peso: x.lb, unidad: "lb" };
-  const ejercicios = a.exercises.map((e) => {
-    const series = [];
-    for (const x of e.sets.filter((x) => x.done)) {
-      const set = { series: 1, reps: x.reps ?? null, ...unit(e, x), ...(x.warm ? { calentamiento: true } : {}) }, last = series.at(-1);
-      if (last && last.reps === set.reps && last.peso === set.peso && last.unidad === set.unidad && !!last.calentamiento === !!set.calentamiento) last.series++;
-      else series.push(set);
-    }
-    return { nombre: e.name, series };
-  }).filter((e) => e.series.length);
-  const out = { titulo: a.title || "Entreno", notas: "Apuntado desde Arc." };
-  if (ejercicios.length) out.sesion = { fecha: a.date, fuente: "arc", ejercicios, rpe: a.rpe ?? 8, dolor: a.pain ?? 0 };
-  if (a.runDone && a.km) out.carrera = { fecha: a.date, km: Math.round(a.km * 100) / 100, tiempo: hms(a.seconds) };
-  return out;
-}
-async function saveToCloud(a) {
-  const data = vbEntry(a);
-  if (!data.sesion && !data.carrera) return;
-  const name = "arc-" + a.date + ".json", file = new File([JSON.stringify(data, null, 1)], name, { type: "application/json" });
-  try {
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
-      return;
-    }
-  } catch (err) {
-    if (err.name === "AbortError") return;
-  }
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
 const startOfWeek = (d) => plus(d, -((parse(d).getDay() + 6) % 7));
 // Miniatura del día en Semana: el material del ejercicio principal, con el peso más alto que lleva.
@@ -5393,9 +5356,6 @@ document.addEventListener("click", (ev) => {
     case "logic":
       showSheet("Reglas de tiro", "<p><b>Solo precisión</b> si el dolor pasa de 3 o el esfuerzo (RPE) es 9 o más.</p><p><b>El reto que toque</b> el resto de días, también con banca o tirón pesados: lo elige AceXR.</p><p class='note'>Es solo un consejo. Decides tú.</p>");
       return;
-    case "cloud":
-      saveToCloud(a);
-      return;
     case "share":
       showSheet("Importar", `<p class="note">Copia este texto y pégaselo a Claude.</p><textarea id="shareText" readonly rows="9">${shareText(a)}</textarea>${btn("copy", icon("check") + "Copiar", "primary")}`);
       return;
@@ -5427,7 +5387,6 @@ document.addEventListener("click", (ev) => {
     case "finishEarly":
       sheet.close();
       finish(Date.now(), true);
-      if (record().finished && !record().imported) saveToCloud(record());
       top = true;
       break;
     case "openRun":
@@ -5606,7 +5565,6 @@ document.addEventListener("click", (ev) => {
       a.last = [sc.ex, sc.set];
       if (!sets(a).some(open)) {
         finish(Date.now(), true);
-        if (a.finished) saveToCloud(a);
         top = true;
       } else {
         rest();
@@ -5619,7 +5577,6 @@ document.addEventListener("click", (ev) => {
         a.runDone = true;
         sc.running = false;
       } else finish();
-      if (record().finished && !record().imported) saveToCloud(record());
       top = true;
       break;
     case "undo": {
