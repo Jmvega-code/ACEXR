@@ -2195,6 +2195,15 @@ a.ghost { display: flex; align-items: center; justify-content: center; min-heigh
 .heatLine b {text-align:right}
 @media(max-width:380px){.heatName{font-size:14px}}
 
+/* Deslizar para eliminar un ejercicio. */
+.swipe{position:relative;overflow:hidden;touch-action:pan-y}
+.swipe .exercise{position:relative;z-index:1;transition:transform .2s ease}
+.swipe.dragging .exercise,.swipe.open .exercise{background:var(--panel)}
+.swipe.dragging .exercise{transition:none}
+.swipe.open .exercise{transform:translateX(-96px)}
+.swipeDel{position:absolute;top:1px;right:0;bottom:0;width:96px;border-radius:0;background:#c9302c;color:#fff;font-weight:700;font-size:15px;visibility:hidden}
+.swipe.open .swipeDel,.swipe.dragging .swipeDel{visibility:visible}
+
 </style>
 
 
@@ -4267,16 +4276,19 @@ function picked(a) {
   return sc.preview?.day===a.date && a.exercises[sc.preview.index]?.name===sc.preview.name ? sc.preview.index : undefined;
 }
 function exRows(a) {
+  // Deslizar a la izquierda enseña «Eliminar». No se borra el último ejercicio de un día sin carrera.
+  const drop = !a.imported && !a.finished && (a.exercises.length > 1 || !!a.runLabel);
   return a.exercises
     .map((e, i) => {
       const work = work1(e), complete = e.sets.filter((x) => x.done).length, next = work.find((v) => !v.done) || work.at(-1) || e.sets.at(-1);
       const same = work.every((v) => v.lb === next.lb && v.reps === next.reps);
       const warm = e.sets.length - work.length;
-      return btn(
+      const row = btn(
         "exercise:" + i,
         `<span class="avatar">${portrait(musclesOf(e.name))}</span><span class="desc"><strong>${e.name}</strong><span>${same ? work.length + " × " + (next.reps ?? "?") : repsText(next)} · ${e.unset === "none" ? "peso por decidir" : loadText(e.kind, next)}</span>${warm ? `<span>${warm} de calentamiento</span>` : ""}</span><span class="rowstats">${complete === e.sets.length ? icon("check", 19) : complete + "/" + e.sets.length}${seriesProgress(e.sets, true)}</span>`,
         "exercise " + (complete === e.sets.length ? "complete" : ""), "", 'aria-pressed="'+(picked(a)===i)+'"',
       );
+      return drop ? `<div class="swipe">${btn("exDrop:" + i, "Eliminar", "swipeDel", "Eliminar " + e.name, 'tabindex="-1"')}${row}</div>` : row;
     })
     .join("");
 }
@@ -5345,6 +5357,47 @@ function paint(top = false) {
   } else if (act) document.querySelector(`[data-act="${act}"]`)?.focus({ preventScroll: true });
 }
 let lastMark = -Infinity;
+// Deslizar una fila de ejercicio: abre o cierra su botón «Eliminar».
+let swipe = null, swiped = 0;
+const closeSwipes = (keep) => document.querySelectorAll(".swipe.open").forEach((x) => x !== keep && x.classList.remove("open"));
+document.addEventListener("pointerdown", (ev) => {
+  const box = ev.target.closest(".swipe");
+  if (!box || ev.target.closest(".swipeDel")) { if (!box) closeSwipes(); return; }
+  swipe = { box, x: ev.clientX, y: ev.clientY, dx: 0, on: false, open: box.classList.contains("open") };
+});
+document.addEventListener("pointermove", (ev) => {
+  if (!swipe) return;
+  const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
+  if (!swipe.on) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }
+    if (Math.abs(dx) < 10) return;
+    swipe.on = true;
+    swipe.box.classList.add("dragging");
+  }
+  swipe.dx = dx;
+  const row = swipe.box.querySelector(".exercise");
+  row.style.transform = `translateX(${clamp((swipe.open ? -96 : 0) + dx, -120, 0)}px)`;
+});
+const endSwipe = () => {
+  if (!swipe) return;
+  const { box, on, dx, open: was } = swipe;
+  swipe = null;
+  if (!on) return;
+  swiped = Date.now();
+  box.classList.remove("dragging");
+  box.querySelector(".exercise").style.transform = "";
+  const open = was ? dx < 40 : dx < -48;
+  closeSwipes(box);
+  box.classList.toggle("open", open);
+};
+document.addEventListener("pointerup", endSwipe);
+document.addEventListener("pointercancel", endSwipe);
+document.addEventListener("click", (ev) => {
+  // Un deslizamiento no cuenta como toque.
+  if (Date.now() - swiped < 400 && ev.target.closest(".swipe") && !ev.target.closest(".swipeDel")) { ev.stopPropagation(); return; }
+  const open = ev.target.closest(".swipe.open");
+  if (open && !ev.target.closest(".swipeDel")) { open.classList.remove("open"); return; }
+}, true);
 document.addEventListener("click", (ev) => {
   const button = ev.target.closest("button[data-act]");
   if (!button || button.disabled) return;
@@ -5691,6 +5744,17 @@ document.addEventListener("click", (ev) => {
       draftFree = { exercises: fillFor(weekOf(a.date)), run: false, runDone: false };
       freeSheet();
       return;
+    case "exDrop": {
+      if (a.imported || a.finished || !a.exercises[k] || (a.exercises.length < 2 && !a.runLabel)) return;
+      const rest = structuredClone(a.exercises);
+      rest.splice(k, 1);
+      draftFree = { exercises: rest, run: !!a.runLabel, runDone: !!a.runDone };
+      freeSave();
+      // La sesión en curso sigue en su ejercicio aunque cambien los índices.
+      if (sc.ex > k) sc.ex--;
+      else if (sc.ex === k) { sc.ex = Math.min(k, rest.length - 1); sc.set = Math.max(0, (rest[sc.ex]?.sets || []).findIndex(open)); }
+      break;
+    }
     case "freeDrop":
       draftFree.exercises.splice(k, 1);
       freeSheet();
