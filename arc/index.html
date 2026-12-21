@@ -2201,7 +2201,8 @@ a.ghost { display: flex; align-items: center; justify-content: center; min-heigh
 .swipe.dragging .exercise,.swipe.open .exercise{background:var(--panel)}
 .swipe.dragging .exercise{transition:none}
 .swipe.open .exercise{transform:translateX(-96px)}
-.swipeDel{position:absolute;top:1px;right:0;bottom:0;width:96px;border-radius:0;background:#c9302c;color:#fff;font-weight:700;font-size:15px;visibility:hidden}
+.swipeDel{position:absolute;top:1px;right:0;bottom:0;width:96px;border-radius:0;background:#c9302c;color:#fff;display:grid;place-items:center;visibility:hidden;transition:width .2s ease}
+.swipe.dragging .swipeDel{transition:none}
 .swipe.open .swipeDel,.swipe.dragging .swipeDel{visibility:visible}
 
 </style>
@@ -3851,6 +3852,7 @@ const ART = (() => {
     check: "m4 12 5 5L20 6",
     plus: "M4 12h16M12 4v16",
     minus: "M4 12h16",
+    trash: "M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 10v7m4-7v7",
     close: "m6 6 12 12M6 18 18 6",
     edit: "M4 15 16 3l5 5L9 20l-6 1ZM13 6l5 5",
     clock: "M12 6v6l4 2",
@@ -4288,7 +4290,7 @@ function exRows(a) {
         `<span class="avatar">${portrait(musclesOf(e.name))}</span><span class="desc"><strong>${e.name}</strong><span>${same ? work.length + " × " + (next.reps ?? "?") : repsText(next)} · ${e.unset === "none" ? "peso por decidir" : loadText(e.kind, next)}</span>${warm ? `<span>${warm} de calentamiento</span>` : ""}</span><span class="rowstats">${complete === e.sets.length ? icon("check", 19) : complete + "/" + e.sets.length}${seriesProgress(e.sets, true)}</span>`,
         "exercise " + (complete === e.sets.length ? "complete" : ""), "", 'aria-pressed="'+(picked(a)===i)+'"',
       );
-      return drop ? `<div class="swipe">${btn("exDrop:" + i, "Eliminar", "swipeDel", "Eliminar " + e.name, 'tabindex="-1"')}${row}</div>` : row;
+      return drop ? `<div class="swipe">${btn("exDrop:" + i, icon("trash", 24), "swipeDel", "Eliminar " + e.name, 'tabindex="-1"')}${row}</div>` : row;
     })
     .join("");
 }
@@ -5375,8 +5377,10 @@ document.addEventListener("pointermove", (ev) => {
     swipe.box.classList.add("dragging");
   }
   swipe.dx = dx;
-  const row = swipe.box.querySelector(".exercise");
-  row.style.transform = `translateX(${clamp((swipe.open ? -96 : 0) + dx, -120, 0)}px)`;
+  // Hasta el final borra: la papelera crece con el dedo.
+  const row = swipe.box.querySelector(".exercise"), w = swipe.box.offsetWidth, x = clamp((swipe.open ? -96 : 0) + dx, -w, 0);
+  row.style.transform = `translateX(${x}px)`;
+  swipe.box.querySelector(".swipeDel").style.width = Math.max(96, -x) + "px";
 });
 const endSwipe = () => {
   if (!swipe) return;
@@ -5385,7 +5389,15 @@ const endSwipe = () => {
   if (!on) return;
   swiped = Date.now();
   box.classList.remove("dragging");
-  box.querySelector(".exercise").style.transform = "";
+  const row = box.querySelector(".exercise"), del = box.querySelector(".swipeDel"), w = box.offsetWidth;
+  if ((was ? 96 : 0) - dx > w * 0.55) {
+    row.style.transform = `translateX(${-w}px)`;
+    del.style.width = w + "px";
+    setTimeout(() => del.click(), 180);
+    return;
+  }
+  row.style.transform = "";
+  del.style.width = "";
   const open = was ? dx < 40 : dx < -48;
   closeSwipes(box);
   box.classList.toggle("open", open);
