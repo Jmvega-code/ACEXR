@@ -4045,7 +4045,7 @@ for (const x of sesiones) {
   for (const e of x.ejercicios)
     a.exercises.push({
       name: e.nombre, kind: kindOf(e.nombre),
-      sets: e.series.flatMap((q) => Array.from({ length: q.series }, () => ({ lb: q.lb ?? null, placas: q.placas, reps: q.reps, repsMax: q.reps_max, warm: !!q.calentamiento, done: true }))),
+      sets: e.series.flatMap((q) => Array.from({ length: q.series }, () => ({ lb: q.lb ?? null, placas: q.placas, reps: q.reps, repsMax: q.reps_max, warm: !!q.calentamiento, ...(q.tecnica ? { technical: true } : {}), done: true }))),
     });
   if (x.rpe) {
     a.rpe = Math.max(a.rpe ?? 0, x.rpe.max);
