@@ -4384,11 +4384,11 @@ function fillFor(days) {
     let best = null, score = 0;
     for (const name of PICK) {
       if (need[name]) continue;
-      const value = Object.entries(workOf(name)).reduce((sum,[m,f]) => sum + Math.min(missing[m], 3*f)*f, 0);
+      const value = Object.entries(workOf(name)).filter(([m])=>Object.hasOwn(missing,m)).reduce((sum,[m,f]) => sum + Math.min(missing[m], 3*f)*f, 0);
       if (value > score) { best = name; score = value; }
     }
     if (!best) break;
-    const parts = Object.entries(workOf(best));
+    const parts = Object.entries(workOf(best)).filter(([m])=>Object.hasOwn(missing,m));
     const count = clamp(Math.ceil(Math.max(...parts.map(([m,f]) => missing[m]/f))), 1, 3);
     need[best] = count;
     for (const [m,f] of parts) missing[m] = Math.max(0, missing[m] - count*f);
@@ -4669,18 +4669,21 @@ const MCODE = {
   V:"Antebrazo", Q:"Cuádriceps", F:"Isquios", G:"Glúteos", J:"Aductores",
   C:"Gemelos", A:"Abdomen", S:"Erectores espinales"
 };
+// Grupos con aportes en la ficha pero sin región independiente en el dibujo.
+const DETAIL_CODE = { I:"Flexores de cadera", O:"Rotadores externos", Z:"Serrato anterior" };
+const ALL_CODE = {...MCODE,...DETAIL_CODE};
 const MUSCLES = Object.values(MCODE), LOW = 4, GROW = 10;
 const WORK = {
   "Press banca": "P1 T.5 H.5", "Press banca con mancuernas": "P1 T.5 H.5", "Press banca agarre cerrado": "P1 T1 H.5",
   "Press inclinado con barra": "P1 H.5 T.5", "Press inclinado con mancuernas": "P1 H.5 T.5", "Press inclinado en máquina": "P1 H.5 T.5",
-  "Press de pecho en máquina": "P1 T.5 H.5", Fondos: "P1 T1 H.5", Flexiones: "P1 T.5 H.5",
+  "Press de pecho en máquina": "P1 T.5 H.5", Fondos: "P1 T1 H.5", Flexiones: "P1 T.5 H.5 Z.25",
   "Apertura en polea": "P1 H.25", "Aperturas con mancuernas": "P1 H.25", "Aperturas en máquina": "P1 H.25",
   Dominadas: "D1 B.5 E.5 R.25 V.25", "Jalón al pecho": "D1 B.5 E.25 R.25", "Jalón a una mano": "D1 B.5 E.25",
   "Remo con mancuerna": "D1 E1 B.5 R.5 V.25", "Remo a una mano": "D1 E1 B.5 R.5 V.25",
   "Remo con barra": "D1 E1 B.5 R.5 S.25 V.25", "Remo en polea": "D1 E1 B.5 R.5 V.25",
   "Remo en máquina": "D1 E1 B.5 R.5", "Remo con pecho apoyado": "D1 E1 B.5 R.5", Encogimientos: "E1 V.25",
   "Press militar": "H1 L.5 T.5 E.25", "Push press": "H1 T.5 L.25 Q.25 G.25 E.25", "Press Arnold": "H1 L.5 T.5 E.25",
-  "Elevaciones laterales": "L1 E.25", "Remo al mentón": "L1 E.5 B.25", "Remo alto": "R1 E1 B.5 D.25", "Face pull": "R1 E.5 B.25",
+  "Elevaciones laterales": "L1 E.25", "Remo al mentón": "L1 E.5 B.25", "Remo alto": "R1 E1 B.5 D.25", "Face pull": "R1 E.5 B.25 O.5",
   "Curl de bíceps con barra": "B1 V.25", "Curl de bíceps con mancuernas": "B1 V.25", "Curl martillo": "B1 V1",
   "Curl de bíceps tumbado": "B1 V.25", "Curl predicador": "B1 V.25", "Tríceps en polea": "T1",
   Sentadilla: "Q1 G1 J.5 S.25", "Sentadilla frontal": "Q1 G.5 J.5 S.25", "Sentadilla Zercher": "Q1 G.5 J.5 E.25 S.25 A.25",
@@ -4688,21 +4691,18 @@ const WORK = {
   "Extensión de cuádriceps": "Q1", "Nórdico inverso": "Q1",
   "Peso muerto": "G1 F.5 Q.5 S.5 E.25 V.25 J.25", "Peso muerto rumano": "F1 G1 S.5 V.25 J.25",
   "Buenos días": "F1 G1 S.5 J.25", "Power clean": "G1 Q1 E.5 F.5 C.25 S.25", "Curl femoral": "F1 C.25",
-  "Pies a la barra": "A1 D.25 V.25", "Elevación de piernas colgado": "A.5 V.25", "Crunch en polea": "A1", Gemelos: "C1",
+  "Pies a la barra": "A1 D.25 V.25 I1", "Elevación de piernas colgado": "A.5 V.25 I1", "Crunch en polea": "A1", Gemelos: "C1",
 };
 function workOf(name) {
   const key = isPullup(name) ? "Dominadas" : name;
   if (!Object.hasOwn(WORK, key)) return {};
-  return Object.fromEntries(WORK[key].split(" ").map(x => [MCODE[x[0]], Number(x.slice(1))]));
+  return Object.fromEntries(WORK[key].split(" ").map(x => [ALL_CODE[x[0]], Number(x.slice(1))]));
 }
 function muscleDetail(name) {
   const parts = Object.entries(workOf(name)).map(([m,f]) => m + " " + f*100 + " %");
-  if (/^(Pies a la barra|Elevación de piernas colgado)$/.test(name)) parts.push("Flexores de cadera 100 %");
-  if (name === "Face pull") parts.push("Rotadores externos 50 %");
-  if (name === "Flexiones") parts.push("Serrato anterior 25 %");
   return parts.length ? '<p class="note">Por serie · ' + parts.join(" · ") + '</p>' : "";
 }
-function muscleSets(days) {
+function muscleSets(days, groups=MUSCLES) {
   const made = {}, plan = {};
   for (const a of days)
     for (const e of a.exercises)
@@ -4712,7 +4712,7 @@ function muscleSets(days) {
           if (x.done) made[m] = (made[m] || 0) + f;
           else if (a.date >= today && !a.finished && !x.cut) plan[m] = (plan[m] || 0) + f;
         }
-  return MUSCLES.map((name) => ({ name, made: made[name] || 0, all: (made[name] || 0) + (plan[name] || 0) }));
+  return groups.map((name) => ({ name, made: made[name] || 0, all: (made[name] || 0) + (plan[name] || 0) }));
 }
 const formatSets = (v) => v.toLocaleString("es-ES", { maximumFractionDigits: 2 });
 const sayList = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l.at(-1) : l[0]);
@@ -4745,7 +4745,7 @@ function volumeLegend(recent){
 function heatData(days,recent) {
   const end=days[6].date<today?days[6].date:today;
   const source=recent ? (days[0].date>today?[]:Array.from({length:7},(_,i)=>get(plus(end,i-6)))) : days;
-  const rows=muscleSets(source).map(m=>({...m,score:0,details:[]}));
+  const rows=muscleSets(source,Object.values(ALL_CODE)).map(m=>({...m,score:0,details:[]}));
   const byName=new Map(rows.map(m=>[m.name,m]));
   for(const a of source){
     const factor=recent ? 2**(-Math.max(0,delta(end,a.date))/2) : 1;
@@ -4780,9 +4780,10 @@ function weekMuscles(days){
   const mode=(id,name,on,off=false)=>btn("heatMode:"+id,name,"","",'aria-pressed="'+on+'" '+disabled(off));
   const stops=heatLimits();
   const lines=rows.map((m,i)=>{
+    if(i>=MUSCLES.length && !m.all) return "";
     const plan=!recent&&m.all>m.made, max=Math.max(stops[1],recent?m.score:m.all), w=v=>100*v/max+"%";
     const color=muscleColor(m.score);
-    return btn("heatDetail:"+i,`<span class="heatName"><i style="background:${color}"></i>${m.name}<b>${formatSets(m.score)}</b><span aria-hidden="true">›</span></span><span class="track">${plan?'<i style="width:'+w(m.all)+';background:#46505e"></i>':""}<i style="width:${w(m.score)};background:${color}"></i></span>${plan?'<small>'+formatSets(m.all)+' en total con el plan</small>':""}`,"heatRow");
+    return btn("heatDetail:"+i,`<span class="heatName"><i style="background:${color}"></i>${m.name}${i>=MUSCLES.length?" (solo lista)":""}<b>${formatSets(m.score)}</b><span aria-hidden="true">›</span></span><span class="track">${plan?'<i style="width:'+w(m.all)+';background:#46505e"></i>':""}<i style="width:${w(m.score)};background:${color}"></i></span>${plan?'<small>'+formatSets(m.all)+' en total con el plan</small>':""}`,"heatRow");
   }).join("");
   return `<section class="panel weekreps muscles"><div class="section-title"><h2>Mapa muscular</h2>${btn("heatConfig","Escala","mini")}</div>
   <div class="heatModes">${mode(0,"Semana",!recent)}${mode(1,"Carga reciente",recent,future)}</div>
