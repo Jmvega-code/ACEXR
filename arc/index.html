@@ -2220,6 +2220,17 @@ a.ghost { display: flex; align-items: center; justify-content: center; min-heigh
 #sheet .freeSteps{gap:6px;margin:0}
 #sheet .freeSteps .key{width:clamp(34px,10vw,44px);height:44px}
 @media(max-width:345px){#sheet .freeSteps{grid-template-columns:1fr}}
+/* En el móvil solo se desplaza #page. Con la barra «fixed», iOS a veces dejaba de fijarla al cerrar una hoja y se iba con el contenido (Juan, 2026-12-21). */
+@media not all and (min-width: 900px) {
+  html { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  #page { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+  #tabs { position: relative; flex: none; }
+  #view { padding-bottom: 34px; }
+  .workbottom { bottom: 0; }
+}
+/* Abierta desde la pantalla de inicio ocupa la pantalla entera, también después de salir el teclado. */
+@media not all and (min-width: 900px) { @media (display-mode: standalone) { body { height: 100vh; } } }
 </style>
 
 
@@ -2227,8 +2238,10 @@ a.ghost { display: flex; align-items: center; justify-content: center; min-heigh
 
 </head>
 <body>
+<div id="page">
 <header id="head"></header>
 <main id="view" tabindex="-1"></main>
+</div>
 <nav id="tabs" aria-label="Secciones"></nav>
 <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
 <div id="feedback" role="status" aria-live="polite"></div>
@@ -4105,17 +4118,43 @@ const lastTime = (name, before) => {
   const d = HISTDATES.findLast((d) => d < before && HIST[d].exercises.some((e) => e.name === name));
   return d && { date: d, ex: HIST[d].exercises.find((e) => e.name === name) };
 };
-function warmups(name, lb) {
-  if (!["Sentadilla", "Sentadilla explosiva", "Press banca"].includes(name)) return [];
-  return [[45, 10], [95, 5], [135, 3], [165, 3], [185, 2]].filter(([w]) => w < lb - 15).map(([w, reps]) => ({ lb: w, reps, warm: true, done: false }));
+// Regla de Juan (2026-12-21): se calienta cada grupo muscular la primera vez que toca en la sesión.
+// «Tocado» es haber trabajado antes como principal o secundario (0,5). El antebrazo no cuenta: trabaja en todos los agarres.
+const LIKE = { "Sentadilla explosiva": "Sentadilla", "Flexiones explosivas": "Flexiones" };
+const RAMP = [[45, 10], [95, 5], [135, 3], [165, 3], [185, 2]];
+const touches = (e) => workOf(LIKE[e.name] || e.name);
+function warmFor(e, before) {
+  const work = work1(e), lb = Math.max(0, ...work.map((x) => x.lb || 0)), reps = work[0]?.reps || 5;
+  const first = Object.entries(touches(e)).some(([m, v]) => v === 1 && m !== "Antebrazo" && !before.some((b) => touches(b)[m] >= 0.5));
+  const set = ([lb, reps]) => ({ lb, reps, warm: true, done: false });
+  if (e.kind === "bar") {
+    // Si el grupo ya está caliente, solo los escalones por encima de lo que ya se ha cargado hoy. El peso muerto no empieza con la barra vacía.
+    const seen = first ? 0 : Math.max(0, ...before.filter((b) => b.kind === "bar").flatMap(work1).map((x) => x.lb || 0));
+    return RAMP.filter(([w]) => w > seen && w < lb - 15 && !(w === 45 && e.name === "Peso muerto")).map(set);
+  }
+  if (!first) return [];
+  if (e.kind === "bw") return [set([0, Math.min(5, reps)])];
+  const half = e.kind === "db" && blocks.findLast((w) => w <= lb * 0.6);
+  return half ? [set([half, reps])] : [];
+}
+const sameSets = (a, b) => a.length === b.length && a.every((x, i) => x.lb === b[i].lb && x.reps === b[i].reps);
+const setWarm = (e, before) => { e.sets = [...warmFor(e, before), ...work1(e)]; };
+// Al cambiar pesos u orden se recalcula el calentamiento, salvo en lo empezado o cambiado a mano.
+function rewarm(list, change) {
+  const auto = list.filter((e, i) => !e.sets.some((x) => x.done || x.cut) && sameSets(e.sets.filter((x) => x.warm), warmFor(e, list.slice(0, i))));
+  const live = list === db.sessions[sc.day]?.exercises, now = live && list[sc.ex]?.sets[sc.set];
+  change();
+  list.forEach((e, i) => auto.includes(e) && setWarm(e, list.slice(0, i)));
+  if (now) { const sets = list[sc.ex].sets, at = sets.indexOf(now); sc.set = at >= 0 ? at : Math.max(0, sets.findIndex(open)); }
 }
 function makeExercise(date, name, count, reps, fixed, rest) {
   const kind = kindOf(name), prev = lastTime(name, date), top = prev && work1(prev.ex).findLast((x) => x.lb !== null);
   // Un peso de hace más de 60 días no sirve de referencia: se empieza con la barra y lo elige Juan.
   const recent = top && delta(date, prev.date) <= 60;
-  const lb = fixed ?? (recent ? (kind === "bar" ? (loads.findLast((w) => w <= top.lb) ?? 45) : top.lb) : kind === "bar" ? 45 : 0);
+  // Una mancuerna sin peso queda sin anotar: un 0 haría que Vega Brain rechazara el entreno entero.
+  const lb = fixed ?? (recent ? (kind === "bar" ? (loads.findLast((w) => w <= top.lb) ?? 45) : top.lb) : kind === "bar" ? 45 : kind === "db" ? null : 0);
   const set = () => ({ lb, reps, done: false });
-  return { name, kind, rest, unset: fixed === null ? (recent ? "last" : "none") : "", sets: [...warmups(name, lb), ...Array.from({ length: count }, set)] };
+  return { name, kind, rest, unset: fixed === null ? (recent ? "last" : "none") : "", sets: Array.from({ length: count }, set) };
 }
 function plan(date) {
   const pause = PLAN.pausas.find((v) => date >= v.desde && date <= v.hasta);
@@ -4131,6 +4170,7 @@ function plan(date) {
     base.km = Math.round((base.seconds / LASTSECONDS) * LASTRUN.km * 10) / 10;
   }
   base.exercises = (day.ejercicios || []).map((x) => makeExercise(date, ...x));
+  base.exercises.forEach((e, i, list) => setWarm(e, list.slice(0, i)));
   return addPullTrial(base);
 }
 function addPullTrial(a){
@@ -4154,6 +4194,8 @@ try {
 if (!db?.sessions || !db?.mass) db = seed();
 // Adapta borradores antiguos solo si las cargas son compatibles con la barra.
 for (const a of Object.values(db.sessions)) {
+  // Antes, una mancuerna sin peso elegido se guardaba como 0 lb.
+  for (const e of a.exercises || []) if (e.kind === "db") for (const x of e.sets) x.lb ||= null;
   if (a.finished || a.imported) continue;
   for (const e of a.exercises || []) {
     if (e.kind !== "free" || kindOf(e.name) !== "bar") continue;
@@ -4197,6 +4239,8 @@ const done = (a) => sets(a).filter((v) => v.done).length;
 const open = (x) => !x.done && !x.cut;
 const current = () => record().exercises[sc.ex];
 const currentSet = () => current().sets[sc.set];
+// Con mancuernas hay que elegir el peso antes de marcar.
+const needsLb = (e, x) => e.kind === "db" && !x.done && !x.lb;
 const history = () =>
   [...Object.values(HIST), ...Object.values(db.sessions).filter((a) => a.finished && !HIST[a.date])].sort((a, b) => a.date.localeCompare(b.date));
 const lastWorkout = () => history().at(-1);
@@ -4349,7 +4393,7 @@ function blockInfo(lb){
  const i=blocks.indexOf(lb),tier=Math.floor(i/3),add=i%3;
  const color=['#999','#292d33','#fff','#b64691','#54bd70','#ffcb33','#43adfa','#ed4549','#777'][tier];
  return {tier,
- label:i<0?'Peso personalizado':(tier?['','Negro','Blanco','Morado','Verde','Amarillo','Azul','Rojo','Gris'][tier]:'Mango')+' · '+['sin insertos','1 inserto','2 insertos'][add],
+ label:!lb?'Elige el peso':i<0?'Peso personalizado':(tier?['','Negro','Blanco','Morado','Verde','Amarillo','Azul','Rojo','Gris'][tier]:'Mango')+' · '+['sin insertos','1 inserto','2 insertos'][add],
  rails:i<0?'':'<div class="kitRails">'+Array.from({length:8},(_,k)=>'<i style="background:'+(k<tier?color:'#303741')+'"></i>').join('')+'</div>'};
 }
 function kitHero(a,e){
@@ -4401,11 +4445,13 @@ function fillFor(days) {
     need[best] = count;
     for (const [m,f] of parts) missing[m] = Math.max(0, missing[m] - count*f);
   }
-  return Object.entries(need).map(([name, count]) => {
-    const e = freeExercise(name), warm = e.sets.filter((x) => x.warm), last = work1(e).at(-1);
-    e.sets = [...warm, ...Array.from({ length: count }, () => ({ ...last, done: false }))];
+  const list = Object.entries(need).map(([name, count]) => {
+    const e = freeExercise(name), last = work1(e).at(-1);
+    e.sets = Array.from({ length: count }, () => ({ ...last, done: false }));
     return e;
   });
+  list.forEach((e, i) => setWarm(e, list.slice(0, i)));
+  return list;
 }
 // En descanso de esta semana, qué músculos van cortos y un entreno para completarlos.
 function restHint(a) {
@@ -4475,7 +4521,7 @@ function madeList(a) {
 }
 // Lo ligero se enseña, pero no suma.
 function warmLines(e) {
-  const near = approach(e), say = (label, list) => (list.length ? `<br>${label}: ${list.map((x) => `${x.reps ?? "?"} × ${x.lb} lb`).join(", ")}` : "");
+  const near = approach(e), say = (label, list) => (list.length ? `<br>${label}: ${list.map((x) => `${x.reps ?? "?"} × ${e.kind === "bw" && !x.lb ? "peso corporal" : x.lb + " lb"}`).join(", ")}` : "");
   return say("Aproximación", near) + say("Calentamiento", e.sets.filter((x) => x.warm && x.lb !== null && !near.includes(x)));
 }
 function lastTimes(a) {
@@ -4522,9 +4568,9 @@ function work(a) {
       btn("set:" + i, (x.done ? icon("check", compact ? 14 : 17) : "") + (compact ? "" : "Serie ") + names[i], "set " + (x.done ? "complete " : "") + (i === sc.set ? "selected" : ""),
         `${x.warm ? "Calentamiento" : "Serie"} ${names[i].replace("C", "")}${x.extra ? " extra" : ""}${x.done ? " completada" : ""}`, 'aria-pressed="' + (i === sc.set) + '"'))
     .join("");
-  const next = s.done ? btn("next", "Siguiente pendiente", "primary") : btn("mark", icon("check", 22) + (lastOpen(a) ? "Completar sesión" : "Marcar serie"), "primary");
+  const next = s.done ? btn("next", "Siguiente pendiente", "primary") : needsLb(ex, s) ? btn("weightInfo:" + sc.ex, icon("plates", 22) + "Elegir peso", "primary") : btn("mark", icon("check", 22) + (lastOpen(a) ? "Completar sesión" : "Marcar serie"), "primary");
   const side = isBar ? plates(s.lb) : [];
-  const read = isBar ? btn("mount", uiWeight(s.lb), "big", "Ajustar " + weight(s.lb)) : `<strong class="big ${ex.kind}">${loadText(ex.kind, s)}</strong>`;
+  const read = isBar ? btn("mount", uiWeight(s.lb), "big", "Ajustar " + weight(s.lb)) : `<strong class="big ${ex.kind}">${needsLb(ex, s) ? "Sin elegir" : loadText(ex.kind, s)}</strong>`;
   return `<div class="workout">${workTitle(a)}
  <section class="focus">
  ${seriesProgress(sets(a))}
@@ -4605,7 +4651,7 @@ function shareText(a) {
     `Apunta este entreno del ${a.date} en Vega Brain:`,
     ...a.exercises.flatMap((e) => {
       const ok = { ...e, sets: e.sets.filter((x) => x.done) };
-      const warm = ok.sets.filter((x) => x.warm).map((x) => `${x.reps} a ${x.lb} lb`).join(", ");
+      const warm = ok.sets.filter((x) => x.warm).map((x) => `${x.reps} a ${e.kind === "bw" && !x.lb ? "peso corporal" : x.lb + " lb"}`).join(", ");
       const g = setGroups(ok).map(({ x, count }) => `${count} × ${x.reps}, ${plain(e.kind, x)}`).join("; ");
       return ok.sets.length ? [`- ${e.name}: ${g || "solo calentamiento"}${warm ? ` (calentamiento: ${warm})` : ""}`] : [];
     }),
@@ -4615,7 +4661,7 @@ function shareText(a) {
 }
 const hms = (secs) => { const t = Math.round(secs || 0); return Math.floor(t / 3600) + ":" + pad(Math.floor((t % 3600) / 60)) + ":" + pad(t % 60); };
 function vbEntry(a) {
-  const unit = (e, x) => x.placas ? { peso: x.placas, unidad: "placas" } : x.lb === null || x.lb === undefined ? { peso: null, unidad: null } : e.kind === "bw" && !x.lb ? { peso: 0, unidad: "corporal" } : { peso: x.lb, unidad: "lb" };
+  const unit = (e, x) => x.placas ? { peso: x.placas, unidad: "placas" } : e.kind === "bw" && x.lb === 0 ? { peso: 0, unidad: "corporal" } : !x.lb ? { peso: null, unidad: null } : { peso: x.lb, unidad: "lb" };
   const ejercicios = a.exercises.map((e) => {
     const series = [];
     for (const x of e.sets.filter((x) => x.done && !x.cut)) {
@@ -5215,8 +5261,8 @@ function openWeight(a,dir=0,requestedIndex){
  const lb=d.lb,render=weightFrame(e,lb);
  const count=work1(e).filter(x=>!x.done&&x.lb===d.old).length;
  showSheet(e.name,'<div class="weightPanel"><h3>'+(e.kind==='bw'?'Lastre':dbell?'Peso por mano':'Peso')+'</h3>'+render+
- (d.editable?adjust('weightStep','peso',lb,bar?45:e.kind==='bw'?0:5,topLoad(e.kind),'<strong>'+loadText(e.kind,{lb})+'</strong>')+
- btn('weightSave','Aplicar a '+count+(count===1?' serie':' series'),'primary'):'')+
+ (d.editable?adjust('weightStep','peso',lb,bar?45:e.kind==='bw'?0:5,topLoad(e.kind),'<strong>'+(dbell&&!lb?'Sin elegir':loadText(e.kind,{lb}))+'</strong>')+
+ btn('weightSave','Aplicar a '+count+(count===1?' serie':' series'),'primary','',disabled(dbell&&!lb)):'')+
  '<h3>Series de trabajo</h3>'+setGroups(e).map(({count,x})=>'<p>'+count+' × '+(x.reps??'?')+' · '+loadText(e.kind,x)+'</p>').join('')+muscleDetail(e.name)+weightHistory(a,e)+'</div>');
 }
 function showSheet(title, body) {
@@ -5435,6 +5481,7 @@ function paint(top = false) {
   }
   if (top) {
     window.scrollTo(0, 0);
+    $("#page").scrollTop = 0;
     $("#view").focus({ preventScroll: true });
   } else if (act) document.querySelector(`[data-act="${act}"]`)?.focus({ preventScroll: true });
 }
@@ -5684,16 +5731,19 @@ document.addEventListener("click", (ev) => {
       break;
     }
     case "edit": {
-      const s = currentSet();
+      const s = currentSet(), change = s.warm ? (run) => run() : (run) => rewarm(record().exercises, run);
       if (key === "lb") {
+        if (needsLb(current(), s)) { openWeight(a, 0, sc.ex); return; }
         // El peso nuevo pasa también a las series de trabajo que quedan.
         const old = s.lb, lb = current().kind==="db" ? nextBlock(s.lb,v) : moveLoad(current().kind, s.lb, v);
-        for (const x of current().sets) if (x === s || (!s.warm && !x.warm && !x.done && x.lb === old)) x.lb = lb;
+        change(() => { for (const x of current().sets) if (x === s || (!s.warm && !x.warm && !x.done && x.lb === old)) x.lb = lb; });
         current().unset = "";
       } else {
         // Las repeticiones nuevas pasan también a las series de trabajo siguientes.
-        s.reps = clamp(s.reps + v, 1, 50);
-        if (!s.warm) for (const x of current().sets.slice(sc.set + 1)) if (!x.warm && !x.done) x.reps = s.reps;
+        change(() => {
+          s.reps = clamp(s.reps + v, 1, 50);
+          if (!s.warm) for (const x of current().sets.slice(sc.set + 1)) if (!x.warm && !x.done) x.reps = s.reps;
+        });
       }
       break;
     }
@@ -5708,10 +5758,12 @@ document.addEventListener("click", (ev) => {
     case "weightStep": openWeight(a,k);return;
     case "weightSave": {
       const d=weightDraft;
-      if(!d?.editable||d.date!==a.date||a.finished||a.imported)return;
+      if(!d?.editable||d.date!==a.date||a.finished||a.imported||(a.exercises[d.index]?.kind==='db'&&!d.lb))return;
       const e=record().exercises[d.index];
       if(e?.name!==d.name)return;
-      for(const x of work1(e)) if(!x.done&&x.lb===d.old)x.lb=d.lb;
+      rewarm(record().exercises,()=>{for(const x of work1(e)) if(!x.done&&x.lb===d.old)x.lb=d.lb;});
+      // Al elegir el peso puede aparecer calentamiento: se empieza por él.
+      if(sc.working&&sc.ex===d.index&&d.old===null)sc.set=Math.max(0,e.sets.findIndex(open));
       e.unset="";
       sc.preview={day:a.date,index:d.index,name:e.name};
       sheet.close();top=true;break;
@@ -5732,9 +5784,10 @@ document.addEventListener("click", (ev) => {
       return;
     case "apply":
       current().unset = "";
-      current().sets.forEach((s, i) => {
-        if (i === sc.set || (bulk && !s.done && !s.warm)) s.lb = draftLb;
-      });
+      {
+        const at = currentSet(), put = () => { for (const s of current().sets) if (s === at || (bulk && !s.done && !s.warm)) s.lb = draftLb; };
+        if (at.warm) put(); else rewarm(record().exercises, put);
+      }
       sheet.close();
       break;
     case "rest":
@@ -5749,9 +5802,10 @@ document.addEventListener("click", (ev) => {
     case "mark":
     case "markLast": {
       if (a.finished || currentSet().done || performance.now() - lastMark < 320) return;
+      if (needsLb(current(), currentSet())) { openWeight(a, 0, sc.ex); return; }
       lastMark = performance.now();
       if (op === "mark" && lastOpen(a)) {
-        const cut = sets(a).filter((x) => x.cut).length;
+        const cut = sets(a).filter((x) => x.cut && !x.warm).length;
         showSheet("¿Terminar el entreno?", `<p>Es la última serie. Se marca y se guarda el entreno.</p>${cut ? `<p>${cut === 1 ? "Dejaste 1 serie" : `Dejaste ${cut} series`} sin hacer.</p>` : ""}${btn("markLast", "Terminar y guardar", "primary")}${btn("close", "Seguir", "text wide")}`);
         return;
       }
@@ -5759,6 +5813,8 @@ document.addEventListener("click", (ev) => {
       currentSet().done = true;
       // Si vuelve a un ejercicio que dejó a medias, sus series cuentan otra vez.
       for (const x of current().sets) delete x.cut;
+      // Si empieza por las series de trabajo, el calentamiento pendiente se da por saltado.
+      if (!currentSet().warm) for (const x of current().sets) if (x.warm && !x.done) x.cut = true;
       a.last = [sc.ex, sc.set];
       if (!sets(a).some(open)) {
         finish(Date.now(), true);
@@ -5834,11 +5890,11 @@ document.addEventListener("click", (ev) => {
     case "exDrop": {
       if (a.imported || a.finished || !a.exercises[k] || a.exercises[k].sets.some(x=>x.done) || (a.exercises.length < 2 && !a.runLabel)) return;
       const rest = structuredClone(a.exercises);
-      rest.splice(k, 1);
+      rewarm(rest, () => rest.splice(k, 1));
       draftFree = { exercises: rest, run: !!a.runLabel, runDone: !!a.runDone };
       freeSave();
       // La sesión en curso sigue en su ejercicio aunque cambien los índices.
-      if (sc.ex > k) sc.ex--;
+      if (sc.ex > k) { sc.ex--; sc.set = Math.max(0, rest[sc.ex].sets.findIndex(open)); }
       else if (sc.ex === k) { sc.ex = Math.min(k, rest.length - 1); sc.set = Math.max(0, (rest[sc.ex]?.sets || []).findIndex(open)); }
       break;
     }
@@ -5849,7 +5905,7 @@ document.addEventListener("click", (ev) => {
     case "freeMove": {
       const list=draftFree.exercises;
       if(!list[k+v])return;
-      [list[k],list[k+v]]=[list[k+v],list[k]];
+      rewarm(list,()=>{[list[k],list[k+v]]=[list[k+v],list[k]];});
       draftFree.active=k+v;
       freeSheet();
       return;
@@ -5858,10 +5914,8 @@ document.addEventListener("click", (ev) => {
       const e=draftFree.exercises[k], left=work1(e).filter(open);
       if(!left.length)return;
       const old=left[0].lb;
-      const adjustWarm=e.kind==="bar" && !e.sets.some(x=>x.done||x.cut) && left.every(x=>x.lb===old) && JSON.stringify(e.sets.filter(x=>x.warm))===JSON.stringify(warmups(e.name,old));
       const lb=e.kind==="db"?nextBlock(old??0,v):moveLoad(e.kind,old??0,v);
-      for(const x of left)if(x.lb===old)x.lb=lb;
-      if(adjustWarm)e.sets=[...warmups(e.name,lb),...left];
+      rewarm(draftFree.exercises,()=>{for(const x of left)if(x.lb===old)x.lb=lb;});
       e.unset="";
       freeSheet();
       return;
@@ -5869,7 +5923,7 @@ document.addEventListener("click", (ev) => {
     case "freeDrop":
       if(draftFree.exercises[k].sets.some(x=>x.done))return;
       draftFree.active=-1;
-      draftFree.exercises.splice(k, 1);
+      rewarm(draftFree.exercises, () => draftFree.exercises.splice(k, 1));
       freeSheet();
       return;
     case "freeSets": {
@@ -5881,7 +5935,7 @@ document.addEventListener("click", (ev) => {
     }
     case "freeReps": {
       const left = work1(draftFree.exercises[k]).filter(open), reps = clamp(left[0].reps + v, 1, 50);
-      for (const x of left) x.reps = reps;
+      rewarm(draftFree.exercises, () => { for (const x of left) x.reps = reps; });
       freeSheet();
       return;
     }
@@ -5942,7 +5996,9 @@ document.addEventListener("change", (ev) => {
   if (input.id === "bulk") bulk = input.checked;
   if (input.id === "freePick" && input.value) {
     draftFree.active=draftFree.exercises.length;
-    draftFree.exercises.push(freeExercise(input.value));
+    const e = freeExercise(input.value);
+    setWarm(e, draftFree.exercises);
+    draftFree.exercises.push(e);
     freeSheet();
   }
   if (input.id === "freeRun") {
@@ -6009,6 +6065,14 @@ document.addEventListener("focusin", (event) => {
   if (event.target.id === "massValue") event.target.select();
 });
 if(typeof location!=="undefined" && /^#2026-12-(17|19|20)$/.test(location.hash)) selectDate(location.hash.slice(1));
+// Sesiones guardadas antes de la regla del calentamiento y aún sin empezar: se ponen al día.
+for (const a of Object.values(db.sessions)) {
+  if (a.date < today || a.finished || a.imported || (a.exercises || []).some((e) => e.sets.some((x) => x.done))) continue;
+  a.exercises.forEach((e, i, list) => {
+    const lb = work1(e)[0]?.lb || 0, old = ["Sentadilla", "Sentadilla explosiva", "Press banca"].includes(e.name) ? RAMP.filter(([w]) => w < lb - 15).map(([lb, reps]) => ({ lb, reps })) : [];
+    if (sameSets(e.sets.filter((x) => x.warm), old)) setWarm(e, list.slice(0, i));
+  });
+}
 paint();
 refreshAce();
 setInterval(tick, 500);
