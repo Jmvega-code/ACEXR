@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 import csv
 import datetime as dt
 import json
+import math
 import os
 import statistics
 import sys
@@ -107,6 +108,11 @@ def r2(v, nd=2):
     return None if v is None else round(v, nd)
 
 
+def total_of(values):
+    # sum() no redondea igual en todas las versiones de Python; fsum sí.
+    return math.fsum(values)
+
+
 def norm_scored_at(v, *, include_seconds=False):
     """Usar minutos para deduplicar CSV y conservar segundos para ordenar."""
     s = str(v or "").strip()
@@ -162,7 +168,7 @@ def covers_baseline(older, base, n_daily):
     # sum_ace se reconstruyó con una media histórica publicada a dos decimales.
     # Considerar también el posible redondeo individual de los CSV.
     tolerance = 0.005 * (n_daily + 2 * len(older) + 1)
-    return abs(sum(older) - base["sum_ace"]) <= tolerance
+    return abs(total_of(older) - base["sum_ace"]) <= tolerance
 
 
 def summarize_history(ch, rows, base, before, n_daily, first_day):
@@ -212,7 +218,7 @@ def summarize_history(ch, rows, base, before, n_daily, first_day):
                 marked.add(d)
         record = max(today, record) if record is not None else today
         count += day_counts[d]
-    total += sum(ace for _, ace, _ in rows)
+    total += total_of(ace for _, ace, _ in rows)
     return {
         "best": record, "avg": r2(total / count) if count else None,
         "count": count, "prior": prior, "known_days": known_days, "pb_days": marked,
@@ -275,8 +281,8 @@ def stage_stats(d, item, today_rows, hist):
     if hist_best is not None and hist_best > 0:
         pct = round(min(100.0, item["ace_score"] / hist_best * 100.0), 1)
     return {
-        "avg_ace_score": r2(sum(aces_today) / len(aces_today)) if aces_today else None,
-        "avg_time_s": r2(sum(times_today) / len(times_today)) if times_today else None,
+        "avg_ace_score": r2(total_of(aces_today) / len(aces_today)) if aces_today else None,
+        "avg_time_s": r2(total_of(times_today) / len(times_today)) if times_today else None,
         "hist_best_ace": hist_best,
         "hist_avg_ace": hist["avg"],
         "hist_attempts": hist["count"],
