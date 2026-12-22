@@ -97,6 +97,13 @@ class BuilderTest(unittest.TestCase):
         self.assertFalse(b["pb"])
         self.assertEqual(b["level_vs_pb"], "Histórico incompleto")
 
+    def test_medias_iguales_en_cualquier_python(self):
+        # Suman 883,40 y la media cae justo en 110,425: sum() la redondeaba distinto antes y después de Python 3.12.
+        aces = [38.23, 97.77, 116.25, 118.92, 119.42, 132.55, 135.48, 124.78]
+        out = build([row("2026-12-21", "Nuevo", ace, n) for n, ace in enumerate(aces, 1)])
+        b = card(out, "2026-12-21", "Nuevo")
+        self.assertEqual((b["avg_ace_score"], b["hist_avg_ace"]), (110.42, 110.42))
+
     def test_no_marca_pb_por_debajo_de_la_linea_base(self):
         rows = [row("2026-12-20", "Tim Herron Bill Drill", 240), row("2026-12-21", "Tim Herron Bill Drill", 256)]
         out = build(rows)
