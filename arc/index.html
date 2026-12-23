@@ -2370,8 +2370,19 @@ a.ghost { display: flex; align-items: center; justify-content: center; min-heigh
 .blockRow small small { display: inline; font-size: inherit; }
 .blockFraction { margin-left: auto; color: var(--lime); font: 500 14px var(--mono); }
 .workout:has(.blockLine) .kitBox:not(.kitNoPhoto) { height: clamp(120px, 18dvh, 185px); }
+/* Explicación del ejercicio: se abre al tocar su nombre. */
+.howName .ico { flex: none; color: var(--lime); }
+.desc .howName { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 9px 10px 9px 0; margin: -9px 0; }
+.focus h1 .howName { font: inherit; letter-spacing: inherit; text-transform: inherit; line-height: inherit; text-align: left; justify-content: flex-start; min-height: 0; gap: 10px; }
+.howBox { margin: 0 0 14px; padding: 13px 15px; background: #0c1014; border: 1px solid var(--border); border-radius: 13px; font-size: 15px; line-height: 1.4; color: #cad6df; }
+.howBox p { margin: 0; }
+.howBox p:first-child { color: var(--paper); font-weight: 600; }
+.howBox ol { margin: 9px 0; padding-left: 20px; }
+.howBox li + li { margin-top: 5px; }
+.howBox li::marker { color: var(--lime); font-weight: 700; }
 
 </style>
+
 
 
 
@@ -4199,6 +4210,174 @@ const ART = (() => {
 
 </script>
 <script>
+// Cómo se hace cada ejercicio. Se abre al tocar su nombre en Hoy o durante la serie.
+// why: para qué sirve · how: pasos · tip: lo que suele fallar o cómo progresar.
+// Todo ejercicio del plan o de la lista de entreno libre necesita su entrada: lo comprueban las pruebas.
+const HOW = {
+  // Pierna
+  "Sentadilla": {
+    why: "Fuerza base de cuádriceps y glúteo.",
+    how: ["Coge aire y aprieta el abdomen antes de bajar.", "Baja controlado, con las rodillas en la línea de los pies, hasta que la cadera pase la rodilla.", "Sube tan rápido como puedas, sin que la cadera se adelante al pecho."],
+    tip: "Usa los topes del rack un poco por debajo de tu punto más bajo. Si la última repetición se frena mucho, no subas de peso el próximo día.",
+  },
+  "Sentadilla explosiva": {
+    why: "Potencia. Pocas repeticiones a propósito: cuenta la velocidad, no el cansancio.",
+    how: ["Baja controlado, como en una sentadilla normal.", "Sube a la máxima velocidad, sin saltar ni despegar los pies.", "Recolócate y coge aire antes de la siguiente."],
+    tip: "Si la barra se frena, sobra peso. No la conviertas en una serie larga.",
+  },
+  "Sentadilla frontal": {
+    why: "Más cuádriceps y menos carga en la espalda baja que la normal.",
+    how: ["Apoya la barra en los hombros, no en las manos, con los codos altos.", "Baja recto, con el torso vertical.", "Sube empujando los codos hacia arriba."],
+    tip: "Si se te caen los codos, la barra se va hacia delante: ahí acaba la serie.",
+  },
+  "Sentadilla Zercher": {
+    why: "Pierna, espalda alta y abdomen a la vez, con menos peso que en la normal.",
+    how: ["Lleva la barra en el pliegue de los codos, pegada al cuerpo y con las manos juntas.", "Baja entre las rodillas con el pecho alto.", "Sube sin dejar que la barra se separe de ti."],
+    tip: "Si te molestan los codos, pon una toalla o una almohadilla en la barra.",
+  },
+  "Sentadilla a una pierna": {
+    why: "Es la búlgara. Iguala las dos piernas y carga el glúteo sin castigar la espalda.",
+    how: ["Apoya el empeine de atrás en el banco y adelanta el otro pie.", "Baja recto hasta que la rodilla de atrás casi toque el suelo.", "Sube empujando con el pie de delante."],
+    tip: "Las repeticiones son por pierna. Empieza por la más débil y haz las mismas con la otra.",
+  },
+  "Peso muerto": {
+    why: "Fuerza de toda la cadena posterior: glúteo, femoral y espalda.",
+    how: ["Barra sobre la mitad del pie y espinillas cerca.", "Aprieta la espalda y tensa la barra antes de despegarla.", "Empuja el suelo con las piernas y acaba de pie, sin echarte hacia atrás."],
+    tip: "Baja la barra pegada a las piernas y recolócate en cada repetición. Si la espalda se redondea, para.",
+  },
+  "Peso muerto rumano": {
+    why: "Femoral y glúteo en estiramiento.",
+    how: ["Sal de pie, con las rodillas un poco dobladas y fijas.", "Lleva la cadera hacia atrás con la barra rozando los muslos.", "Baja hasta notar el estiramiento del femoral y vuelve apretando el glúteo."],
+    tip: "No busques tocar el suelo: el final lo marca el femoral, no la espalda.",
+  },
+  "Power clean": {
+    why: "Potencia de todo el cuerpo. Pocas repeticiones y limpias.",
+    how: ["Sale como un peso muerto, sin tirones.", "Cuando la barra pase la rodilla, extiende la cadera con todo y encoge los hombros.", "Métete debajo y recíbela en los hombros, con los codos altos y las rodillas dobladas."],
+    tip: "Los brazos solo guían la barra. Si tienes que tirar de ella con los bíceps, sobra peso.",
+  },
+  "Curl femoral deslizante": {
+    why: "Femoral doblando la rodilla, lo que el rumano no trabaja.",
+    how: ["Túmbate boca arriba con los talones sobre una toalla en suelo liso.", "Sube la cadera y mantenla arriba.", "Aleja los talones despacio y vuelve a traerlos."],
+    tip: "Si no puedes volver, haz solo la parte de alejarlos, muy lenta.",
+  },
+  "Aducción Copenhague": {
+    why: "Aductores, y de paso el costado del abdomen.",
+    how: ["Ponte de lado, con el antebrazo en el suelo y la pierna de arriba sobre el banco.", "Sube la cadera hasta quedar recto.", "Baja despacio sin llegar a apoyarte."],
+    tip: "Las repeticiones son por lado. Si es demasiado, apoya la rodilla en el banco en vez del tobillo.",
+  },
+  "Gemelos": {
+    why: "Gemelo y sóleo.",
+    how: ["Apoya la punta de los pies en un disco o un escalón.", "Baja el talón hasta notar el estiramiento.", "Sube del todo y aguanta un segundo arriba."],
+    tip: "Sin rebotes: el recorrido completo vale más que el peso.",
+  },
+  // Pecho
+  "Press banca": {
+    why: "Fuerza base de pecho, hombro y tríceps.",
+    how: ["Junta y baja las escápulas, con los pies firmes en el suelo.", "Baja la barra controlada a la parte baja del pecho.", "Empuja rápido, hacia arriba y un poco hacia la cara."],
+    tip: "Si estás solo, pon los topes del rack justo por debajo del pecho y deja siempre una repetición de reserva.",
+  },
+  "Press banca agarre cerrado": {
+    why: "Como la banca, con más trabajo de tríceps.",
+    how: ["Manos a la anchura de los hombros, no más juntas.", "Baja con los codos cerca del cuerpo.", "Empuja hasta estirar los brazos."],
+    tip: "Si te molestan las muñecas, abre un poco el agarre.",
+  },
+  "Press inclinado con barra": {
+    why: "Parte alta del pecho y hombro.",
+    how: ["Banco a unos 30 grados y escápulas juntas.", "Baja la barra a la parte alta del pecho.", "Empuja recto hacia arriba."],
+    tip: "Con más inclinación trabaja más el hombro que el pecho. Es normal mover menos peso que en plano.",
+  },
+  "Press banca con mancuernas": {
+    why: "Pecho con más recorrido que con barra, y cada lado por su cuenta.",
+    how: ["Sube las mancuernas al pecho con ayuda de las rodillas.", "Baja hasta notar el estiramiento, con los codos a unos 45 grados.", "Empuja y júntalas un poco arriba."],
+    tip: "El peso es por mano.",
+  },
+  "Press inclinado con mancuernas": {
+    why: "Parte alta del pecho, con más recorrido que con barra.",
+    how: ["Banco a unos 30 grados y escápulas juntas.", "Baja a los lados del pecho, con los codos a unos 45 grados.", "Empuja sin despegar la espalda del banco."],
+    tip: "El peso es por mano. Cuando llegues al tope de las mancuernas, suma repeticiones o baja más lento.",
+  },
+  "Aperturas con mancuernas": {
+    why: "Pecho en estiramiento, casi sin tríceps.",
+    how: ["Brazos arriba, con los codos un poco doblados y fijos.", "Abre despacio hasta notar el estiramiento.", "Cierra como si abrazaras un barril."],
+    tip: "Ve ligero. Si doblas y estiras los codos, ya es un press.",
+  },
+  "Flexiones": {
+    why: "Pecho y tríceps, con el abdomen aguantando el cuerpo recto.",
+    how: ["Manos un poco más abiertas que los hombros.", "Baja en bloque hasta casi tocar el suelo con el pecho.", "Sube sin que la cadera se hunda."],
+    tip: "Para hacerlas más difíciles, sube los pies al banco o baja más lento.",
+  },
+  "Flexiones explosivas": {
+    why: "Potencia, no resistencia. Son pocas a propósito, para llegar fresco a la banca.",
+    how: ["Baja controlado hasta casi tocar el suelo con el pecho.", "Empuja lo más fuerte que puedas, hasta despegar las manos.", "Cae con los codos un poco doblados y recolócate un segundo antes de la siguiente."],
+    tip: "Sin lastre: déjalo a 0. Para subir la dificultad, despega más alto o da una palmada. Si te cuesta despegar, apoya las manos en el banco.",
+  },
+  // Espalda
+  "Dominadas": {
+    why: "Dorsal y bíceps.",
+    how: ["Empieza colgado, con los brazos estirados.", "Baja primero los hombros y lleva los codos hacia las costillas.", "Pasa la barbilla de la barra y baja controlado."],
+    tip: "Sin balanceo. Cuando completes todas las series, añade lastre o una repetición más.",
+  },
+  "Remo con mancuerna": {
+    why: "Dorsal y espalda alta, cada lado por su cuenta.",
+    how: ["Apoya una mano y una rodilla en el banco, con la espalda recta.", "Lleva el codo hacia la cadera, no hacia el techo.", "Baja hasta estirar del todo el brazo."],
+    tip: "Las repeticiones son por brazo. No gires el tronco para subir el peso.",
+  },
+  "Remo con barra": {
+    why: "Espalda completa y agarre.",
+    how: ["Inclina el tronco con la cadera atrás y la espalda recta.", "Lleva la barra al ombligo.", "Baja controlado sin levantar el tronco."],
+    tip: "Si tienes que darte impulso con la cadera, baja el peso.",
+  },
+  // Hombro
+  "Press militar": {
+    why: "Fuerza de hombro y tríceps, de pie.",
+    how: ["Barra sobre la clavícula, y glúteo y abdomen apretados.", "Empuja recto, apartando un poco la cara.", "Arriba, mete la cabeza y deja la barra sobre la mitad del pie."],
+    tip: "Sin impulso de piernas. Si arqueas la espalda para acabar, sobra peso.",
+  },
+  "Press Arnold": {
+    why: "Hombro con más recorrido que el press normal.",
+    how: ["Empieza con las mancuernas delante de la cara y las palmas hacia ti.", "Gira las manos mientras empujas.", "Baja haciendo el giro al revés, despacio."],
+    tip: "Usa menos peso que en un press normal.",
+  },
+  "Elevaciones laterales": {
+    why: "Hombro lateral, el que da anchura.",
+    how: ["Mancuernas a los lados, con los codos un poco doblados.", "Sube hasta la altura del hombro, guiando con el codo.", "Baja en dos o tres segundos."],
+    tip: "El peso es por mano. Mejor ligero y lento que pesado con balanceo.",
+  },
+  "Pájaros con mancuernas": {
+    why: "Hombro posterior y espalda alta. Compensa todo lo que empujas.",
+    how: ["Inclina el tronco casi en horizontal, con la espalda recta.", "Abre los brazos con los codos un poco doblados.", "Baja despacio sin que las mancuernas choquen."],
+    tip: "Ve ligero. Si juntas mucho las escápulas, trabaja más la espalda que el hombro.",
+  },
+  // Brazo y abdomen
+  "Curl de bíceps con barra": {
+    why: "Bíceps con las dos manos a la vez.",
+    how: ["Codos pegados al cuerpo y quietos.", "Sube sin mover los hombros.", "Baja en dos o tres segundos, hasta estirar los brazos."],
+    tip: "Si te balanceas, sobra peso.",
+  },
+  "Curl de bíceps con mancuernas": {
+    why: "Bíceps, cada brazo por su cuenta.",
+    how: ["Empieza con los brazos estirados y los codos quietos.", "Sube girando la palma hacia ti.", "Baja en dos o tres segundos."],
+    tip: "El peso es por mano. Las últimas repeticiones deben costar, pero sin balanceo.",
+  },
+  "Curl martillo": {
+    why: "Bíceps, braquial y antebrazo. Ayuda al agarre.",
+    how: ["Palmas enfrentadas durante todo el recorrido.", "Sube con los codos quietos.", "Baja despacio hasta estirar los brazos."],
+    tip: "El peso es por mano.",
+  },
+  "Extensión de tríceps con mancuerna": {
+    why: "Tríceps en estiramiento, sobre todo la parte larga.",
+    how: ["Lleva la mancuerna por encima de la cabeza, con los codos apuntando arriba.", "Baja por detrás de la cabeza hasta notar el estiramiento.", "Estira los brazos sin abrir los codos."],
+    tip: "Comprueba que la mancuerna está bien cerrada antes de pasarla por encima de la cabeza.",
+  },
+  "Pies a la barra": {
+    why: "Abdomen completo y agarre.",
+    how: ["Cuélgate con los hombros activos.", "Sube los pies hacia la barra enrollando la cadera.", "Baja despacio para no balancearte."],
+    tip: "Si no llegas, sube las rodillas al pecho o los pies hasta donde puedas sin balanceo.",
+  },
+};
+
+</script>
+<script>
 "use strict";
 const { icon, logo, gear, plateData } = ART;
 const { weight, kg, plates, step, loads, changeLoad } = ArcEngine;
@@ -4488,6 +4667,14 @@ function seriesProgress(list, small = false) {
 function picked(a) {
   return sc.preview?.day===a.date && a.exercises[sc.preview.index]?.name===sc.preview.name ? sc.preview.index : undefined;
 }
+// Explicación de un ejercicio: cerrada hasta que se toca su nombre. «list» es Hoy; «work», durante la serie.
+const howOf = (name) => (isPullup(name) ? HOW.Dominadas : Object.hasOwn(HOW, name) ? HOW[name] : null);
+const howOpen = (at, name) => sc.how === at + ":" + name;
+const toggleHow = (at, name) => { sc.how = howOpen(at, name) ? null : at + ":" + name; };
+function howBox(at, name) {
+  const h = howOpen(at, name) && howOf(name);
+  return h ? `<div class="howBox"><p>${h.why}</p><ol>${h.how.map((x) => `<li>${x}</li>`).join("")}</ol><p>${h.tip}</p></div>` : "";
+}
 function exRows(a) {
   // Deslizar a la izquierda enseña «Eliminar». No se borra el último ejercicio de un día sin carrera.
   const drop = !a.imported && !a.finished && (a.exercises.length > 1 || !!a.runLabel);
@@ -4498,10 +4685,10 @@ function exRows(a) {
       const warm = e.sets.length - work.length;
       const row = btn(
         "exercise:" + i,
-        `<span class="avatar">${titanMini(e.name)}</span><span class="desc"><strong>${e.name}</strong><span>${same ? work.length + " × " + (next.reps ?? "?") : repsText(next)} · ${e.unset === "none" ? "peso por decidir" : loadText(e.kind, next)}</span>${warm ? `<span>${warm} de calentamiento</span>` : ""}</span><span class="rowstats">${complete === e.sets.length ? icon("check", 19) : complete + "/" + e.sets.length}${seriesProgress(e.sets, true)}</span>`,
+        `<span class="avatar">${titanMini(e.name)}</span><span class="desc">${howOf(e.name) ? `<strong class="howName" data-how="${e.name}">${e.name}${icon("info", 16)}</strong>` : `<strong>${e.name}</strong>`}<span>${same ? work.length + " × " + (next.reps ?? "?") : repsText(next)} · ${e.unset === "none" ? "peso por decidir" : loadText(e.kind, next)}</span>${warm ? `<span>${warm} de calentamiento</span>` : ""}</span><span class="rowstats">${complete === e.sets.length ? icon("check", 19) : complete + "/" + e.sets.length}${seriesProgress(e.sets, true)}</span>`,
         "exercise " + (complete === e.sets.length ? "complete" : ""), "", 'aria-pressed="'+(picked(a)===i)+'"',
       );
-      return drop && !complete ? `<div class="swipe">${btn("exDrop:" + i, icon("trash", 24), "swipeDel", "Eliminar " + e.name, 'tabindex="-1"')}${row}</div>` : row;
+      return (drop && !complete ? `<div class="swipe">${btn("exDrop:" + i, icon("trash", 24), "swipeDel", "Eliminar " + e.name, 'tabindex="-1"')}${row}</div>` : row) + howBox("list", e.name);
     })
     .join("");
 }
@@ -4936,7 +5123,8 @@ function work(a) {
  <section class="focus">
  ${seriesProgress(sets(a))}
  <div class="subline"><span>${s.warm ? "Calentamiento" : "Ejercicio " + (sc.ex + 1) + " / " + a.exercises.length}</span><span>${num} de ${total} con calentamiento</span></div>
- <h1>${ex.name}</h1>
+ <h1>${howOf(ex.name) ? btn("how", ex.name + icon("info", 22), "howName", "", 'aria-expanded="' + howOpen("work", ex.name) + '"') : ex.name}</h1>
+ ${howBox("work", ex.name)}
  <p class="lastline">Última vez: ${lastLine(ex.name, ex.kind, a.date)}</p>
  <div class="seriesTools">
  <div class="setstrip${compact ? " compact" : ""}" role="group" aria-label="Series de ${ex.name}">${items}</div>
@@ -5975,6 +6163,9 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("click", (ev) => {
   const button = ev.target.closest("button[data-act]");
   if (!button || button.disabled) return;
+  // En Hoy, el nombre abre la explicación y el resto de la fila elige el ejercicio.
+  const name = ev.target.closest("[data-how]");
+  if (name) { toggleHow("list", name.dataset.how); paint(); return; }
   const [op, key, value] = button.dataset.act.split(":"),
     k = Number(key),
     v = Number(value);
@@ -6171,6 +6362,10 @@ document.addEventListener("click", (ev) => {
       sc.working = false;
       top = true;
       break;
+    case "how":
+      toggleHow("work", current().name);
+      paint();
+      return;
     case "exercise":
       if(!a.exercises[k]) return;
       sc.preview={day:a.date,index:k,name:a.exercises[k].name};
