@@ -8,7 +8,6 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 PAYLOAD = "data/acexr_daily.json"
-ARC = {"arc/index.html", "arc/datos.js", "arc/manifest.webmanifest", "arc/icono-180.png", "arc/icono-512.png"}
 PUBLIC_KEYS = {
     "updated_at", "latest_date", "days", "stages", "stage_maps", "stage_types_loaded", "photos",
 }
@@ -58,65 +57,6 @@ def manifest(root):
     return files
 
 
-def arc_files(root):
-    """Arc, la app de entrenos. Juan decidió publicar su historial el 2026-12-18.
-
-    Solo salen los campos previstos: ni pulso, ni notas, ni motivos de los descansos.
-    """
-    if not (root / "arc").exists():
-        return set()
-    from actualizar_arc import CAMPOS, leer
-
-    datos = leer(root / "arc/datos.js")
-    if set(datos) != set(CAMPOS):
-        raise ValueError("arc/datos.js no tiene los apartados previstos.")
-    for name, fields in CAMPOS.items():
-        if any(set(row) - fields for row in datos[name]):
-            raise ValueError(f"arc/datos.js lleva campos no previstos en {name}.")
-    html = (root / "arc/index.html").read_text(encoding="utf-8")
-    belt = re.search(r'^const beltPhotoWeights = new Set\((\[[0-9, ]+\])\);$', html, re.M)
-    if "beltPhotoWeights" in html and not belt:
-        raise ValueError("No se pudo leer el registro de fotos de lastre de Arc.")
-    weights = json.loads(belt[1]) if belt else []
-    if len(set(weights)) != len(weights) or any(not 0 < lb <= 150 or lb % 5 for lb in weights):
-        raise ValueError("Pesos de lastre no válidos.")
-    # La ficha Peso usa la misma foto recortada.
-    kinds = ["lastre"] + (["recorte"] if "./recorte-" in html else [])
-    free = {"arc/free.webp"} if "./free.webp" in html else set()
-    return ARC | free | widget_files(root) | {f"arc/{kind}-{lb:03d}.webp" for lb in weights for kind in kinds}
-
-
-DIA = {"fecha", "titulo", "descanso", "ejercicios", "carrera", "minutos"}
-EJERCICIO = {"nombre", "series", "reps", "lb"}
-
-
-def widget_files(root):
-    """Lo que lee el widget «Today»: el plan de cada día (sin motivos de los descansos) y la foto de Echo."""
-    out = set()
-    if (root / "arc/dias.json").exists():
-        dias = json.loads((root / "arc/dias.json").read_text(encoding="utf-8"))
-        if set(dias) != {"creado", "dias"}:
-            raise ValueError("arc/dias.json no tiene los apartados previstos.")
-        for d in dias["dias"]:
-            if not set(d) <= DIA or any(not set(e) <= EJERCICIO for e in d.get("ejercicios", [])):
-                raise ValueError("arc/dias.json lleva campos no previstos.")
-            if "descanso" in d and (d["titulo"] != "Descanso" or d["descanso"] not in ("Sin entreno", "Descanso total")):
-                raise ValueError("arc/dias.json no debe llevar el motivo de un descanso.")
-        out.add("arc/dias.json")
-    if (root / "arc/echo.jpg").exists():
-        out.add("arc/echo.jpg")
-    return out
-
-
-def versioned_arc(root):
-    html = (root / "arc/index.html").read_bytes().decode("utf-8")
-    ref = 'src="./datos.js"'
-    if html.count(ref) != 1:
-        raise ValueError("arc/index.html debe enlazar datos.js una sola vez.")
-    digest = hashlib.sha256((root / "arc/datos.js").read_bytes()).hexdigest()[:12]
-    return html.replace(ref, f'src="./datos.js?v={digest}"').encode("utf-8")
-
-
 def versioned_index(root):
     """Añade a app.js y styles.css una huella de su contenido.
 
@@ -138,7 +78,10 @@ def assemble(root=ROOT):
     for folder in (root / "data", root / "images", root / "fonts", root / "icons", root / "arc", target):
         if folder.is_symlink():
             raise ValueError("No se publican enlaces simbólicos.")
-    files = manifest(root) | arc_files(root)
+    files = manifest(root)
+    # Arc tiene su propia web: aquí queda solo la redirección.
+    if (root / "arc/index.html").exists():
+        files.add("arc/index.html")
     index = versioned_index(root)
     # Una ejecución local previa nunca debe añadir ficheros extra al artefacto.
     for path in target.rglob("*"):
@@ -152,8 +95,6 @@ def assemble(root=ROOT):
         dst.parent.mkdir(parents=True, exist_ok=True)
         if rel == "index.html":
             dst.write_bytes(index)
-        elif rel == "arc/index.html":
-            dst.write_bytes(versioned_arc(root))
         else:
             shutil.copyfile(src, dst)
     return len(files)

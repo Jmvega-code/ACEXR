@@ -401,4 +401,4 @@ No hay secretos, ni `.env`, ni credenciales del portal en este repositorio.
 
 ## Arc
 
-`arc/` es la app de entrenos, en <https://jmvega-code.github.io/ACEXR/arc/>. No se edita a mano: `index.html` se crea en su propio repo y `datos.js` lo actualiza `scripts/actualizar_arc.py`.
+La app de entrenos tiene su propia web, <https://jmvega-code.github.io/arc/>, y su propio repo. `arc/index.html` solo redirige.
