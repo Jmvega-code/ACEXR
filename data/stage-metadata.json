@@ -2,7 +2,7 @@
   "_note": "Metadatos de stages de AceXR extraidos del modal de detalle de portal.acexr.com/profile/scores por Calibre (17 dic 2026). Claves bajo 'stages' coinciden exactamente con 'challenge' en daily-results.jsonl (ojo: 'The Pendulum (Best 4 of 5) ' conserva el espacio final del CSV/jsonl).",
   "source": "https://portal.acexr.com/profile/scores",
   "extracted_at": "2026-12-23",
-  "count": 41,
+  "count": 42,
   "stages": {
     "Tim Herron Bill Drill": {
       "stage_title": "Tim Herron Bill Drill",
@@ -1028,6 +1028,31 @@
         "scored_at_raw": "12/20/2026, 09:55 PM"
       },
       "coach_note": "Muy por encima del Gold (HF 10.96 vs 7.35), con 58 puntos y 12 tiros en 5.29 s. Los dos intentos flojos (22 y 31 puntos) no fueron de los más lentos: se perdieron puntos, no tiempo."
+    },
+    "Numbers": {
+      "stage_title": "Numbers",
+      "description": "Double Alpha Range Time Drill",
+      "creator": "Ace Team",
+      "gold_threshold": 5.42,
+      "mandatory_reloads": 0,
+      "uprange_start": false,
+      "image_url": "https://acevr-assets-prod.s3.us-east-2.amazonaws.com/stage-images/019a7d0a-2217-75ba-88da-353d5aba40e9/images/019a7d0a-2217-75ba-88da-353d5aba40e9-1773333002399.JPG",
+      "local_file": "019a7d0a-2217-75ba-88da-353d5aba40e9-1773333002399.JPG",
+      "sample_attempt": {
+        "ace_score": 171.75,
+        "hit_factor": 9.31,
+        "time_s": 4.94,
+        "points": 46,
+        "shots": 10,
+        "misses": 0,
+        "penalties": 0,
+        "accuracy_pct": 100.0,
+        "precision_pct": 92.0,
+        "speed": 177.35,
+        "scored_at": "2026-12-23 20:51 PT",
+        "scored_at_raw": "12/23/2026, 08:51 PM"
+      },
+      "coach_note": "Muy por encima del Gold (HF 9.31 vs 5.42), con 46 puntos y 10 tiros en 4.94 s. El intento más flojo del día (114.18) fue casi igual de rápido, 5.01 s, pero con 31 puntos: se perdieron puntos, no tiempo."
     }
   }
 }
