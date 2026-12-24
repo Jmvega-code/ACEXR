@@ -7,6 +7,11 @@
       "sum_ace": 6446.88,
       "best_ace": 134.56
     },
+    "8 x 3 Trigger Freeze (21-01)": {
+      "attempts": 3,
+      "sum_ace": 175.84,
+      "best_ace": 92.96
+    },
     "Accelerator (SC-105)": {
       "attempts": 35,
       "sum_ace": 3290.16,
@@ -21,6 +26,11 @@
       "attempts": 0,
       "sum_ace": 0,
       "best_ace": null
+    },
+    "Bill": {
+      "attempts": 198,
+      "sum_ace": 20986.49,
+      "best_ace": 210.66
     },
     "Both Sides Now #2 (99-16)": {
       "attempts": 6,
@@ -37,10 +47,25 @@
       "sum_ace": 5176.12,
       "best_ace": 130.26
     },
+    "Clamshell III": {
+      "attempts": 19,
+      "sum_ace": 1739.1,
+      "best_ace": 153.88
+    },
     "Dot In The Wind": {
       "attempts": 16,
       "sum_ace": 1175.58,
       "best_ace": null
+    },
+    "Dot It Like It's Hot": {
+      "attempts": 14,
+      "sum_ace": 1157.17,
+      "best_ace": 129.69
+    },
+    "EGCZ Stage 5": {
+      "attempts": 23,
+      "sum_ace": 2187.89,
+      "best_ace": 126.75
     },
     "Evil Turkey": {
       "attempts": 32,
@@ -52,15 +77,40 @@
       "sum_ace": 197.71,
       "best_ace": null
     },
+    "Honey I Lost The Dot": {
+      "attempts": 5,
+      "sum_ace": 430.44,
+      "best_ace": 113.33
+    },
     "Ink": {
       "attempts": 4,
       "sum_ace": 240.64,
       "best_ace": 75.6
     },
+    "LOC & Load": {
+      "attempts": 25,
+      "sum_ace": 2297.06,
+      "best_ace": 110.76
+    },
+    "Mover": {
+      "attempts": 6,
+      "sum_ace": 719.15,
+      "best_ace": 142.84
+    },
     "Mozambique": {
       "attempts": 10,
       "sum_ace": 558.72,
       "best_ace": null
+    },
+    "Numbers": {
+      "attempts": 31,
+      "sum_ace": 3585.18,
+      "best_ace": 189.77
+    },
+    "Plate Rack": {
+      "attempts": 12,
+      "sum_ace": 1267.9,
+      "best_ace": 122.04
     },
     "Rat's Nest": {
       "attempts": 9,
@@ -71,6 +121,11 @@
       "attempts": 0,
       "sum_ace": 0,
       "best_ace": null
+    },
+    "Rolling In The Dot": {
+      "attempts": 10,
+      "sum_ace": 834.34,
+      "best_ace": 135.54
     },
     "Roundabout (SC-108)": {
       "attempts": 64,
@@ -102,6 +157,11 @@
       "sum_ace": 3961.86,
       "best_ace": 128.28
     },
+    "Squat": {
+      "attempts": 11,
+      "sum_ace": 1000.25,
+      "best_ace": 136.46
+    },
     "Star's Revenge": {
       "attempts": 0,
       "sum_ace": 0,
@@ -116,6 +176,11 @@
       "attempts": 1,
       "sum_ace": 0,
       "best_ace": null
+    },
+    "Texas Steel": {
+      "attempts": 64,
+      "sum_ace": 5876.11,
+      "best_ace": 137.55
     },
     "The Pendulum (Best 4 of 5)": {
       "attempts": 0,
@@ -146,6 +211,11 @@
       "attempts": 31,
       "sum_ace": 3499.97,
       "best_ace": 180.87
+    },
+    "Works For Me (99-41)": {
+      "attempts": 3,
+      "sum_ace": 299.52,
+      "best_ace": 109.09
     }
   }
 }
