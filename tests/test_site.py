@@ -92,53 +92,12 @@ class SiteTest(unittest.TestCase):
         # El original sigue sin versión: se abre también con doble clic.
         self.assertEqual((self.root / "index.html").read_text(encoding="utf-8"), self.html)
 
-    def arc(self, **extra):
-        datos = {"sesiones": [{"fecha": "2026-12-17", **extra}], "carreras": [], "peso": [], "vo2max": []}
-        for name in ("arc/manifest.webmanifest", "arc/icono-180.png", "arc/icono-512.png"):
-            self.write(name, "demo")
-        self.write("arc/index.html", '<script src="./datos.js"></script>')
-        self.write("arc/datos.js", "Object.assign(globalThis.ARC_DATA, " + json.dumps(datos) + ");\n")
-
-    def test_arc_publica_solo_sus_archivos_y_versiona_los_datos(self):
-        self.arc(dolor=0)
-        self.write("arc/notas.txt", "no publicar")
-        self.assertEqual(self.build(), len(self.assets) + 5)
-        self.assertFalse((self.root / "_site/arc/notas.txt").exists())
-        html = (self.root / "_site/arc/index.html").read_text(encoding="utf-8")
-        self.assertRegex(html, r'"\./datos\.js\?v=[0-9a-f]{12}"')
-
-    def test_arc_publica_exactamente_las_fotos_de_lastre_registradas(self):
-        self.arc()
-        self.write("arc/index.html", '<script src="./datos.js"></script>\n'
-                   'const beltPhotoWeights = new Set([5, 35]);')
-        self.write("arc/lastre-005.webp", "demo")
-        self.write("arc/lastre-035.webp", "demo")
-        self.write("arc/lastre-010.webp", "no publicar")
-        self.assertEqual(self.build(), len(self.assets) + 7)
-        self.assertTrue((self.root / "_site/arc/lastre-005.webp").exists())
-        self.assertTrue((self.root / "_site/arc/lastre-035.webp").exists())
-        self.assertFalse((self.root / "_site/arc/lastre-010.webp").exists())
-        (self.root / "arc/lastre-035.webp").unlink()
-        with self.assertRaises(ValueError):
-            self.build()
-
-    def test_arc_publica_los_recortes_de_la_ficha_peso(self):
-        self.arc()
-        self.write("arc/index.html", '<script src="./datos.js"></script>\n'
-                   "const beltPhotoWeights = new Set([5]);\nsrc='./recorte-'")
-        self.write("arc/lastre-005.webp", "demo")
-        with self.assertRaises(ValueError):
-            self.build()
-        self.write("arc/recorte-005.webp", "demo")
-        self.write("arc/recorte-010.webp", "no publicar")
-        self.assertEqual(self.build(), len(self.assets) + 7)
-        self.assertTrue((self.root / "_site/arc/recorte-005.webp").exists())
-        self.assertFalse((self.root / "_site/arc/recorte-010.webp").exists())
-
-    def test_arc_bloquea_campos_no_previstos(self):
-        self.arc(notas="demo")
-        with self.assertRaises(ValueError):
-            self.build()
+    def test_de_arc_solo_queda_la_redireccion(self):
+        self.write("arc/index.html", "demo")
+        self.write("arc/datos.js", "no publicar")
+        self.assertEqual(self.build(), len(self.assets) + 1)
+        self.assertTrue((self.root / "_site/arc/index.html").exists())
+        self.assertFalse((self.root / "_site/arc/datos.js").exists())
 
     def test_falla_si_no_puede_versionar(self):
         self.write("index.html", self.html.replace("./app.js", "app.js"))
