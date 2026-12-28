@@ -1,12 +1,12 @@
 {
   "_meta": {
-    "about": "Mini mapas cenitales a escala de stages AceXR. Incluye 11 planos oficiales (SCSA y Bill Drill, approximate: false/omitido) y 16 planos aproximados (approximate: true) estimados a partir de diagramas oficiales USPSA/SHOOT SIG y capturas reales de AceXR.",
+    "about": "Mini mapas cenitales a escala de stages AceXR. Incluye 13 planos oficiales (SCSA, USPSA 21-01 y 99-41, y Tim Herron Bill Drill; approximate: false/omitido) y 28 planos aproximados (approximate: true) estimados a partir de diagramas oficiales USPSA/SHOOT SIG, vídeo y capturas reales de AceXR.",
     "units": "yd; x_yd lateral (0 = centro de la caja / linea central), y_yd distancia hacia adelante desde la caja.",
     "omitted": {
       "Target Identification": "Ejercicio libre de Skill Academy (sin puntuacion en 0 ni disposicion fija).",
       "Accuracy": "Ejercicio libre de Skill Academy (sin puntuacion en 0 ni disposicion fija)."
     },
-    "updated": "2026-12-19"
+    "updated": "2026-12-28"
   },
   "stages": {
     "5 to Go (SC-101)": {
@@ -1776,6 +1776,1053 @@
       ],
       "dist_min_yd": 1.6,
       "dist_max_yd": 24
+    },
+    "8 x 3 Trigger Freeze (21-01)": {
+      "source_label": "USPSA CM 21-01 oficial; distancias desde la línea de atrás",
+      "source_url": "https://storage.uspsa.org/classifiers/21/21-01.pdf",
+      "cross_check": "La foto de AceXR coincide con el diagrama: 12 blancos en tres grupos de 4 y no-shoot en T6, T8, T9 y T11",
+      "units": "yd",
+      "box_size_yd": 5.33,
+      "boxes": [
+        {
+          "label": "Zona 16'×12'",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -2.67,
+          "y1_yd": 5.33,
+          "x2_yd": -2.67,
+          "y2_yd": 8.0
+        },
+        {
+          "x1_yd": -2.67,
+          "y1_yd": 5.33,
+          "x2_yd": 0.0,
+          "y2_yd": 5.33
+        },
+        {
+          "x1_yd": 2.67,
+          "y1_yd": 1.33,
+          "x2_yd": 2.67,
+          "y2_yd": 4.0
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -5.75,
+          "y_yd": 8.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -4.92,
+          "y_yd": 8.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T3",
+          "x_yd": -4.08,
+          "y_yd": 8.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T4",
+          "x_yd": -3.25,
+          "y_yd": 8.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T5",
+          "x_yd": -1.75,
+          "y_yd": 8.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T6",
+          "x_yd": -0.92,
+          "y_yd": 8.0,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T7",
+          "x_yd": -0.08,
+          "y_yd": 8.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T8",
+          "x_yd": 0.75,
+          "y_yd": 8.0,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T9",
+          "x_yd": 3.25,
+          "y_yd": 4.0,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T10",
+          "x_yd": 4.08,
+          "y_yd": 4.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T11",
+          "x_yd": 4.92,
+          "y_yd": 4.0,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T12",
+          "x_yd": 5.75,
+          "y_yd": 4.0,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 4.0,
+      "dist_max_yd": 8.0
+    },
+    "Works For Me (99-41)": {
+      "source_label": "USPSA CM 99-41 oficial",
+      "source_url": "https://storage.uspsa.org/classifiers/99/99-41.pdf",
+      "cross_check": "La foto de AceXR coincide con el diagrama: 5 blancos y 2 poppers en las mismas posiciones",
+      "units": "yd",
+      "box_size_yd": 0.67,
+      "boxes": [
+        {
+          "label": "Caja A 2'×3'",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -0.33,
+          "y1_yd": 0.0,
+          "x2_yd": 0.33,
+          "y2_yd": 0.0
+        }
+      ],
+      "targets": [
+        {
+          "id": "T5",
+          "x_yd": 0.0,
+          "y_yd": 12.33,
+          "shape": "metric"
+        },
+        {
+          "id": "T1",
+          "x_yd": -2.42,
+          "y_yd": 9.67,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -1.42,
+          "y_yd": 8.33,
+          "shape": "metric"
+        },
+        {
+          "id": "P1",
+          "x_yd": -0.78,
+          "y_yd": 11.0,
+          "shape": "popper"
+        },
+        {
+          "id": "P2",
+          "x_yd": 0.78,
+          "y_yd": 11.0,
+          "shape": "popper"
+        },
+        {
+          "id": "T3",
+          "x_yd": 1.42,
+          "y_yd": 8.33,
+          "shape": "metric"
+        },
+        {
+          "id": "T4",
+          "x_yd": 2.42,
+          "y_yd": 9.67,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 8.33,
+      "dist_max_yd": 12.33
+    },
+    "Bill": {
+      "approximate": true,
+      "source_label": "Aprox. · foto y vídeo AceXR; mismo tamaño que Tim Herron, a 7 yd",
+      "source_url": "https://www.youtube.com/watch?v=xrNvaTCrb00&t=19s",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "1",
+          "x_yd": 0.0,
+          "y_yd": 7.0,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 7.0,
+      "dist_max_yd": 7.0
+    },
+    "Texas Steel": {
+      "approximate": true,
+      "source_label": "Aprox. · foto y vídeo AceXR; TS = Texas Star de 5 platos",
+      "source_url": "https://www.youtube.com/watch?v=xrNvaTCrb00&t=292s",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -1.9,
+          "y_yd": 10.0,
+          "shape": "metric"
+        },
+        {
+          "id": "TS",
+          "x_yd": 0.0,
+          "y_yd": 9.0,
+          "shape": "round",
+          "size_label": "Texas Star, 5 platos"
+        },
+        {
+          "id": "T2",
+          "x_yd": 1.9,
+          "y_yd": 10.0,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 9.0,
+      "dist_max_yd": 10.0
+    },
+    "Mover": {
+      "approximate": true,
+      "source_label": "Aprox. · foto y vídeo AceXR; MV = móvil, PE = péndulo",
+      "source_url": "https://www.youtube.com/watch?v=xrNvaTCrb00&t=676s",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -4.3,
+          "y1_yd": 7.8,
+          "x2_yd": -1.7,
+          "y2_yd": 7.8
+        },
+        {
+          "x1_yd": 1.7,
+          "y1_yd": 7.8,
+          "x2_yd": 4.3,
+          "y2_yd": 7.8
+        }
+      ],
+      "targets": [
+        {
+          "id": "P1",
+          "x_yd": -4.9,
+          "y_yd": 7.0,
+          "shape": "popper"
+        },
+        {
+          "id": "MV",
+          "x_yd": 0.0,
+          "y_yd": 9.0,
+          "shape": "metric",
+          "size_label": "móvil"
+        },
+        {
+          "id": "1",
+          "x_yd": -1.2,
+          "y_yd": 7.8,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "2",
+          "x_yd": -0.6,
+          "y_yd": 7.8,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "3",
+          "x_yd": 0.0,
+          "y_yd": 7.8,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "4",
+          "x_yd": 0.6,
+          "y_yd": 7.8,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "5",
+          "x_yd": 1.2,
+          "y_yd": 7.8,
+          "shape": "round",
+          "size_label": "plato"
+        },
+        {
+          "id": "PE",
+          "x_yd": 4.5,
+          "y_yd": 8.6,
+          "shape": "metric",
+          "size_label": "péndulo"
+        },
+        {
+          "id": "P2",
+          "x_yd": 4.9,
+          "y_yd": 7.0,
+          "shape": "popper"
+        }
+      ],
+      "dist_min_yd": 7.0,
+      "dist_max_yd": 9.0
+    },
+    "Numbers": {
+      "approximate": true,
+      "source_label": "Aprox. · foto y vídeo AceXR; los números cambian en cada intento",
+      "source_url": "https://www.youtube.com/watch?v=xrNvaTCrb00&t=685s",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -3.1,
+          "y_yd": 2.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -2.0,
+          "y_yd": 20.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T3",
+          "x_yd": 0.0,
+          "y_yd": 9.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T4",
+          "x_yd": 1.9,
+          "y_yd": 25.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T5",
+          "x_yd": 3.0,
+          "y_yd": 2.5,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 2.5,
+      "dist_max_yd": 25.0
+    },
+    "Plate Rack": {
+      "approximate": true,
+      "source_label": "Aprox. · foto y vídeo AceXR; PR = rack de 6 platos",
+      "source_url": "https://www.youtube.com/watch?v=xrNvaTCrb00&t=1120s",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "C1",
+          "x_yd": -2.2,
+          "y_yd": 10.0,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        },
+        {
+          "id": "C2",
+          "x_yd": -1.7,
+          "y_yd": 10.0,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        },
+        {
+          "id": "PR",
+          "x_yd": 0.0,
+          "y_yd": 10.0,
+          "shape": "rect",
+          "size_label": "rack de 6 platos"
+        },
+        {
+          "id": "C3",
+          "x_yd": 1.7,
+          "y_yd": 10.0,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        },
+        {
+          "id": "C4",
+          "x_yd": 2.2,
+          "y_yd": 10.0,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        }
+      ],
+      "dist_min_yd": 10.0,
+      "dist_max_yd": 10.0
+    },
+    "Squat": {
+      "approximate": true,
+      "source_label": "Aprox. · foto y vídeo AceXR; ×2 = uno encima y otro debajo de la mesa",
+      "source_url": "https://www.youtube.com/watch?v=xrNvaTCrb00&t=706s",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -1.2,
+          "y1_yd": 1.2,
+          "x2_yd": 1.2,
+          "y2_yd": 1.2
+        }
+      ],
+      "targets": [
+        {
+          "id": "×2",
+          "x_yd": -0.8,
+          "y_yd": 2.2,
+          "shape": "metric",
+          "size_label": "2 blancos"
+        },
+        {
+          "id": "×2",
+          "x_yd": 0.0,
+          "y_yd": 2.2,
+          "shape": "metric",
+          "size_label": "2 blancos"
+        },
+        {
+          "id": "×2",
+          "x_yd": 0.8,
+          "y_yd": 2.2,
+          "shape": "metric",
+          "size_label": "2 blancos"
+        }
+      ],
+      "dist_min_yd": 2.2,
+      "dist_max_yd": 2.2
+    },
+    "Clamshell III": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR; distancia tomada de Clamshell I y II. T3 = clamshell, PE = péndulo",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -1.4,
+          "y1_yd": 6.1,
+          "x2_yd": -0.75,
+          "y2_yd": 6.1
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -3.0,
+          "y_yd": 7.3,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -2.2,
+          "y_yd": 7.3,
+          "shape": "metric"
+        },
+        {
+          "id": "T3",
+          "x_yd": -1.3,
+          "y_yd": 7.3,
+          "shape": "metric",
+          "size_label": "clamshell",
+          "no_shoot": true
+        },
+        {
+          "id": "P1",
+          "x_yd": -0.1,
+          "y_yd": 7.7,
+          "shape": "popper"
+        },
+        {
+          "id": "PE",
+          "x_yd": 1.3,
+          "y_yd": 7.7,
+          "shape": "metric",
+          "size_label": "péndulo"
+        },
+        {
+          "id": "NS",
+          "x_yd": 1.9,
+          "y_yd": 7.3,
+          "shape": "metric",
+          "no_shoot": true
+        }
+      ],
+      "dist_min_yd": 7.3,
+      "dist_max_yd": 7.7
+    },
+    "EGCZ Stage 5": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR, solo lo visible; faltan 2 impactos por situar",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Caja",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -0.45,
+          "y1_yd": 0.1,
+          "x2_yd": -0.75,
+          "y2_yd": 5.4
+        },
+        {
+          "x1_yd": 0.5,
+          "y1_yd": 0.1,
+          "x2_yd": 0.25,
+          "y2_yd": 5.4
+        },
+        {
+          "x1_yd": -2.9,
+          "y1_yd": 7.5,
+          "x2_yd": -2.3,
+          "y2_yd": 7.5
+        }
+      ],
+      "targets": [
+        {
+          "id": "P1",
+          "x_yd": -3.3,
+          "y_yd": 6.7,
+          "shape": "popper"
+        },
+        {
+          "id": "T1",
+          "x_yd": -2.8,
+          "y_yd": 2.1,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "P2",
+          "x_yd": -0.5,
+          "y_yd": 5.0,
+          "shape": "popper"
+        },
+        {
+          "id": "T2",
+          "x_yd": 0.1,
+          "y_yd": 3.8,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T3",
+          "x_yd": 1.8,
+          "y_yd": 6.1,
+          "shape": "metric",
+          "no_shoot": true
+        },
+        {
+          "id": "T4",
+          "x_yd": 3.3,
+          "y_yd": 1.5,
+          "shape": "metric",
+          "no_shoot": true
+        }
+      ],
+      "dist_min_yd": 1.5,
+      "dist_max_yd": 6.7
+    },
+    "LOC & Load": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR; D = drones, TS = Texas Star, PA = popper azul",
+      "units": "yd",
+      "box_size_yd": 1,
+      "boxes": [
+        {
+          "label": "Tirador",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "targets": [
+        {
+          "id": "C1",
+          "x_yd": -3.75,
+          "y_yd": 8.0,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        },
+        {
+          "id": "C2",
+          "x_yd": -3.1,
+          "y_yd": 8.0,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        },
+        {
+          "id": "D1",
+          "x_yd": -3.6,
+          "y_yd": 9.3,
+          "shape": "rect",
+          "size_label": "dron"
+        },
+        {
+          "id": "D2",
+          "x_yd": -2.9,
+          "y_yd": 9.3,
+          "shape": "rect",
+          "size_label": "dron"
+        },
+        {
+          "id": "TS",
+          "x_yd": -1.8,
+          "y_yd": 8.0,
+          "shape": "round",
+          "size_label": "Texas Star, 5 platos"
+        },
+        {
+          "id": "P1",
+          "x_yd": -0.4,
+          "y_yd": 8.0,
+          "shape": "popper"
+        },
+        {
+          "id": "P2",
+          "x_yd": 0.2,
+          "y_yd": 6.8,
+          "shape": "popper"
+        },
+        {
+          "id": "P3",
+          "x_yd": 0.8,
+          "y_yd": 8.0,
+          "shape": "popper"
+        },
+        {
+          "id": "P4",
+          "x_yd": 0.1,
+          "y_yd": 9.3,
+          "shape": "popper"
+        },
+        {
+          "id": "P5",
+          "x_yd": 0.8,
+          "y_yd": 9.3,
+          "shape": "popper"
+        },
+        {
+          "id": "R1",
+          "x_yd": 2.4,
+          "y_yd": 9.3,
+          "shape": "rect"
+        },
+        {
+          "id": "R2",
+          "x_yd": 3.1,
+          "y_yd": 9.3,
+          "shape": "rect"
+        },
+        {
+          "id": "C3",
+          "x_yd": 2.4,
+          "y_yd": 8.0,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        },
+        {
+          "id": "C4",
+          "x_yd": 2.2,
+          "y_yd": 6.8,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        },
+        {
+          "id": "C5",
+          "x_yd": 3.1,
+          "y_yd": 8.0,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        },
+        {
+          "id": "C6",
+          "x_yd": 3.8,
+          "y_yd": 8.0,
+          "shape": "rect",
+          "size_label": "cuadrado"
+        },
+        {
+          "id": "PA",
+          "x_yd": 4.8,
+          "y_yd": 6.8,
+          "shape": "popper"
+        }
+      ],
+      "dist_min_yd": 6.8,
+      "dist_max_yd": 9.3
+    },
+    "Dot It Like It's Hot": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR, desde el centro de la zona; ×2 = dos blancos con un no-shoot en medio",
+      "source_url": "https://uspsa.org/announcement/1008",
+      "cross_check": "Matchbook del Nacional Race Gun 2025, stage 1: 6 blancos IPSC, 18 tiros",
+      "units": "yd",
+      "box_size_yd": 1.1,
+      "boxes": [
+        {
+          "label": "Zona",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -3.5,
+          "y1_yd": 2.6,
+          "x2_yd": -1.7,
+          "y2_yd": 0.9
+        },
+        {
+          "x1_yd": -0.8,
+          "y1_yd": 2.3,
+          "x2_yd": 0.75,
+          "y2_yd": 2.3
+        },
+        {
+          "x1_yd": -1.65,
+          "y1_yd": 0.5,
+          "x2_yd": -1.05,
+          "y2_yd": 0.5
+        },
+        {
+          "x1_yd": 1.55,
+          "y1_yd": 0.8,
+          "x2_yd": 2.15,
+          "y2_yd": 0.8
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -4.0,
+          "y_yd": 2.7,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -3.4,
+          "y_yd": 3.3,
+          "shape": "metric"
+        },
+        {
+          "id": "×2",
+          "x_yd": -0.4,
+          "y_yd": 7.5,
+          "shape": "metric",
+          "size_label": "2 blancos y no-shoot"
+        },
+        {
+          "id": "T5",
+          "x_yd": 3.6,
+          "y_yd": 3.7,
+          "shape": "metric"
+        },
+        {
+          "id": "T6",
+          "x_yd": 4.7,
+          "y_yd": 2.7,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 2.7,
+      "dist_max_yd": 7.5
+    },
+    "Honey I Lost The Dot": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR, desde el centro de la zona; ×2 = dos blancos con un no-shoot",
+      "source_url": "https://uspsa.org/announcement/1008",
+      "cross_check": "Versión reducida del stage 10 del Nacional Race Gun 2025: aquí 8 blancos y 4 poppers",
+      "units": "yd",
+      "box_size_yd": 1.6,
+      "boxes": [
+        {
+          "label": "Zona",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -5.7,
+          "y1_yd": 0.9,
+          "x2_yd": -3.7,
+          "y2_yd": 2.2
+        },
+        {
+          "x1_yd": -0.9,
+          "y1_yd": 0.7,
+          "x2_yd": -0.9,
+          "y2_yd": 2.9
+        },
+        {
+          "x1_yd": -0.9,
+          "y1_yd": 0.7,
+          "x2_yd": 0.3,
+          "y2_yd": 0.7
+        },
+        {
+          "x1_yd": 6.3,
+          "y1_yd": 7.2,
+          "x2_yd": 7.0,
+          "y2_yd": 7.2
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -8.4,
+          "y_yd": 2.3,
+          "shape": "metric"
+        },
+        {
+          "id": "×2",
+          "x_yd": -7.0,
+          "y_yd": 5.4,
+          "shape": "metric",
+          "size_label": "2 blancos y no-shoot"
+        },
+        {
+          "id": "T4",
+          "x_yd": -5.8,
+          "y_yd": 6.4,
+          "shape": "metric"
+        },
+        {
+          "id": "T5",
+          "x_yd": -1.4,
+          "y_yd": 3.5,
+          "shape": "metric"
+        },
+        {
+          "id": "T6",
+          "x_yd": -0.3,
+          "y_yd": 3.5,
+          "shape": "metric"
+        },
+        {
+          "id": "P1",
+          "x_yd": 2.0,
+          "y_yd": 11.0,
+          "shape": "popper"
+        },
+        {
+          "id": "P2",
+          "x_yd": 3.2,
+          "y_yd": 11.0,
+          "shape": "popper"
+        },
+        {
+          "id": "T7",
+          "x_yd": 9.6,
+          "y_yd": 9.5,
+          "shape": "metric"
+        },
+        {
+          "id": "P3",
+          "x_yd": 10.9,
+          "y_yd": 9.5,
+          "shape": "popper"
+        },
+        {
+          "id": "P4",
+          "x_yd": 12.0,
+          "y_yd": 8.5,
+          "shape": "popper"
+        },
+        {
+          "id": "T8",
+          "x_yd": 12.2,
+          "y_yd": 5.4,
+          "shape": "metric"
+        }
+      ],
+      "dist_min_yd": 2.3,
+      "dist_max_yd": 11.0
+    },
+    "Rolling In The Dot": {
+      "approximate": true,
+      "source_label": "Aprox. · foto AceXR, desde el centro de la zona",
+      "source_url": "https://uspsa.org/announcement/1008",
+      "cross_check": "Versión reducida del stage 13 del Nacional Race Gun 2025: aquí 7 blancos y 3 poppers",
+      "units": "yd",
+      "box_size_yd": 1.6,
+      "boxes": [
+        {
+          "label": "Zona",
+          "x_yd": 0,
+          "y_yd": 0
+        }
+      ],
+      "barriers": [
+        {
+          "x1_yd": -7.0,
+          "y1_yd": 1.9,
+          "x2_yd": -2.7,
+          "y2_yd": 6.7
+        },
+        {
+          "x1_yd": -2.3,
+          "y1_yd": 12.8,
+          "x2_yd": 0.4,
+          "y2_yd": 12.9
+        },
+        {
+          "x1_yd": 2.7,
+          "y1_yd": 8.0,
+          "x2_yd": 5.1,
+          "y2_yd": 6.6
+        },
+        {
+          "x1_yd": 8.2,
+          "y1_yd": 4.3,
+          "x2_yd": 9.8,
+          "y2_yd": 2.1
+        }
+      ],
+      "targets": [
+        {
+          "id": "T1",
+          "x_yd": -8.6,
+          "y_yd": 2.3,
+          "shape": "metric"
+        },
+        {
+          "id": "T2",
+          "x_yd": -7.5,
+          "y_yd": 8.5,
+          "shape": "metric"
+        },
+        {
+          "id": "P1",
+          "x_yd": -5.6,
+          "y_yd": 14.0,
+          "shape": "popper"
+        },
+        {
+          "id": "T3",
+          "x_yd": -4.3,
+          "y_yd": 10.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T4",
+          "x_yd": 0.2,
+          "y_yd": 14.0,
+          "shape": "metric"
+        },
+        {
+          "id": "P2",
+          "x_yd": 2.4,
+          "y_yd": 14.0,
+          "shape": "popper"
+        },
+        {
+          "id": "T5",
+          "x_yd": 4.1,
+          "y_yd": 11.0,
+          "shape": "metric"
+        },
+        {
+          "id": "T7",
+          "x_yd": 10.9,
+          "y_yd": 2.3,
+          "shape": "metric"
+        },
+        {
+          "id": "T6",
+          "x_yd": 11.6,
+          "y_yd": 6.0,
+          "shape": "metric"
+        },
+        {
+          "id": "P3",
+          "x_yd": 13.2,
+          "y_yd": 12.0,
+          "shape": "popper"
+        }
+      ],
+      "dist_min_yd": 2.3,
+      "dist_max_yd": 14.0
     }
   }
 }
