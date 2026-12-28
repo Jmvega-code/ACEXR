@@ -51,6 +51,7 @@ function normalize(daily) {
     dates,
     photos,
     maps: Object.assign(Object.create(null), daily.stage_maps),
+    tips: Object.assign(Object.create(null), daily.stage_tips),
     updated: daily.updated_at,
     history: daily.stages || [],
   };
@@ -803,6 +804,96 @@ function start(db) {
     return parts.join("");
   }
 
+  // Leyenda del plano: solo explica los símbolos que salen en ese stage.
+  const MAP_WORDS = {
+    clamshell: "Clamshell: papel que un no-shoot tapa y destapa.",
+    péndulo: "Péndulo: papel que se balancea de lado a lado.",
+    móvil: "Móvil: papel que cruza de un lado a otro.",
+    dron: "Dron de metal.",
+    estrella: "Estrella pequeña sobre un poste.",
+    diana: "Diana cuadrada de papel.",
+    pavo: "Pavo: no suma puntos, no le tires.",
+  };
+  function mapSymbol(t) {
+    const name = t.size_label || "";
+    if (t.stop) return ["stop", "Stop plate: va siempre el último y detiene el reloj."];
+    if (t.id === "NS") return ["ns", "No-shoot: no le des, resta 10 puntos."];
+    if (MAP_WORDS[name]) return [name, MAP_WORDS[name]];
+    if (name.startsWith("Texas Star")) return ["star", "Texas Star: cinco platos en una rueda que gira al caer uno."];
+    if (name.startsWith("rack")) return ["rack", `Rack: soporte con ${parseInt(name.slice(8), 10)} platos pequeños.`];
+    if (name.startsWith("2 blancos"))
+      return [name, "Dos blancos en el mismo sitio" + (name.includes("no-shoot") ? ", con un no-shoot entre ellos." : ", uno encima del otro.")];
+    if (t.no_shoot) return ["covered", "Papel con un no-shoot delante: solo cuenta lo que queda libre."];
+    if (t.shape === "metric") return ["paper", "Blanco de papel."];
+    if (t.shape === "popper") return ["popper", "Popper: metal con forma de persona, cae al darle."];
+    if (t.shape === "round") return ["plate", "Plato redondo de metal."];
+    return ["steel", "Metal cuadrado o rectangular."];
+  }
+  function mapIds(ids) {
+    const runs = [];
+    for (const id of new Set(ids)) {
+      const [, head, num] = /^(\D*)(\d*)$/.exec(id) || [, id, ""];
+      const last = runs.at(-1);
+      if (last && num && last.head === head && +num === last.to + 1) last.to = +num;
+      else runs.push({ head, id, from: +num, to: +num });
+    }
+    return runs.map((r) => (r.to > r.from ? r.id + (r.to > r.from + 1 ? "–" : ", ") + r.head + r.to : r.id)).join(", ");
+  }
+  function mapKey(map) {
+    const groups = new Map();
+    const natural = (a, b) => String(a.id).localeCompare(String(b.id), "es", { numeric: true });
+    for (const t of [...map.targets].sort(natural)) {
+      const [key, text] = mapSymbol(t);
+      if (!groups.has(key)) groups.set(key, { text, t, ids: [] });
+      groups.get(key).ids.push(String(t.id));
+    }
+    const pic = (inner) => `<svg viewBox="0 0 26 22" width="31" height="26" aria-hidden="true">${inner}</svg>`;
+    const shape = (t) => {
+      const color = t.stop ? THEME.stop : t.no_shoot ? THEME.secondary : THEME.series;
+      const line = `fill="${THEME.bg}" stroke="${color}" stroke-width="${t.stop ? 2.2 : 1.6}"`;
+      const slash = t.no_shoot ? `<path d="M8 16L18 6" stroke="${THEME.secondary}" stroke-width="1.2"/>` : "";
+      if (t.shape === "round" || t.shape === "popper") return pic(`<circle cx="13" cy="11" r="6.5" ${line}/>${slash}`);
+      return pic((t.shape === "metric" ? `<rect x="7.5" y="3" width="11" height="16" ${line}/>` : `<rect x="7" y="5.5" width="12" height="11" ${line}/>`) + slash);
+    };
+    const row = (svg, name, text) => `<li>${svg}<span>${name ? `<b>${esc(name)}</b> ` : ""}${esc(text)}</span></li>`;
+    const boxes = map.boxes && map.boxes.length ? map.boxes : [{ label: "Tirador" }];
+    const rows = [
+      row(
+        pic(`<path d="M13 9V2m-3 3l3-3 3 3" fill="none" stroke="${THEME.secondary}"/><rect x="7" y="11" width="12" height="8" fill="${THEME.fill}" stroke="${THEME.text}"/><circle cx="13" cy="15" r="1.8" fill="${THEME.text}"/>`),
+        boxes.map((b) => b.label).join(", "),
+        "Tu sitio, visto desde arriba. La flecha marca hacia dónde disparas.",
+      ),
+    ];
+    for (const g of groups.values()) rows.push(row(shape(g.t), mapIds(g.ids), g.text));
+    if ((map.barriers || []).length)
+      rows.push(row(pic(`<path d="M3 11H23" stroke="${THEME.secondary}" stroke-width="3"${map.approximate ? ' stroke-dasharray="4 2"' : ""}/>`), "", "Valla, pared, mesa o barril: tapa lo que tiene detrás."));
+    rows.push(
+      row(
+        pic(`<path d="M1 11H25" stroke="${THEME.borderStrong}" stroke-dasharray="2 3"/>`),
+        mapYdLabel(Math.min(...map.targets.map((t) => t.y_yd)), map.approximate),
+        "Distancia hacia el fondo desde tu línea, en yardas (1 yd = 0,9 m)." +
+          (map.approximate ? " El signo ~ quiere decir estimada." : "") +
+          " Lo que está muy a un lado queda más lejos de lo que marca.",
+      ),
+    );
+    return `<details class="map-key"${keyOpen ? " open" : ""}><summary>Cómo leer el plano</summary><ul>${rows.join("")}</ul></details>`;
+  }
+  let keyOpen = true;
+  try {
+    keyOpen = localStorage.getItem("acexr-leyenda") !== "cerrada";
+  } catch {}
+
+  // Consejos de instructor, escritos para cada stage en data/stage-tips.json.
+  function coach(name) {
+    const tip = db.tips[name];
+    if (!tip) return "";
+    return `<details class="coach"><summary>Cómo mejorar</summary>
+ <h3>Tus intentos <small>${esc(tip.periodo)}</small></h3><p>${esc(tip.datos)}</p>
+ <h3>Plan</h3><p>${esc(tip.plan)}</p>
+ <h3>Técnica</h3><ul>${tip.tecnica.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+ <h3>Para practicar</h3><p>${esc(tip.practica)}</p></details>`;
+  }
+
   const charts = new Map();
   function plot(values, id, dates = null, avg = null) {
     charts.set(id, { values, dates, avg });
@@ -1059,7 +1150,10 @@ function start(db) {
   let detailState;
   const dialog = $("#detail");
   function modalContent(b) {
-    if (s.panel === "map") return stageMiniMap(db.maps[b.challenge], b.challenge);
+    if (s.panel === "map") {
+      const map = db.maps[b.challenge];
+      return stageMiniMap(map, b.challenge) + mapKey(map) + coach(b.challenge);
+    }
     if (s.panel === "photo")
       return `<img class="photo-full" src="${esc(db.photos[b.challenge])}" alt="Captura del stage ${esc(b.challenge)}">`;
     const nums = [
@@ -1081,6 +1175,7 @@ function start(db) {
  <div class="plot-key"><span class="key-line">${b.attempts} ${b.attempts === 1 ? "intento" : "intentos"}</span><span class="key-dot">Media · ${fmt(b.avg_ace_score)}</span></div>${plot(b.scores, "modalPlot", null, b.avg_ace_score)}
  ${b.gold_threshold ? `<p class="detail-note">Gold · HF ${fmt(b.gold_threshold)} &nbsp; / &nbsp; ${b.hit_factor >= b.gold_threshold ? "+" : ""}${fmt(b.hit_factor - b.gold_threshold)} HF</p>` : ""}
  ${b.creator || b.mandatory_reloads || b.uprange_start ? `<p class="detail-note">${[b.creator && "Creador · " + esc(b.creator), b.mandatory_reloads > 0 && "Recargas obligatorias · " + esc(b.mandatory_reloads), b.uprange_start && "Inicio uprange"].filter(Boolean).join(" / ")}</p>` : ""}
+ ${coach(b.challenge)}
  ${b.coach_note ? `<details><summary>Nota de Calibre${b.sample_ace_score != null && b.sample_ace_score !== b.ace_score ? " · muestra de " + fmt(b.sample_ace_score) : ""}</summary><p>${esc(b.coach_note)}</p></details>` : ""}
  ${b.description ? `<details><summary>Descripción de AceXR</summary><p>${esc(b.description)}</p></details>` : ""}`;
   }
@@ -1132,6 +1227,18 @@ function start(db) {
     $('#feature [data-shift="' + d + '"]')?.focus({ preventScroll: true });
     announce(active().challenge + " · " + fmt(active().ace_score));
   }
+  // «toggle» no sube por el árbol: se escucha al bajar. Recuerda si cerraste la leyenda.
+  dialog.addEventListener(
+    "toggle",
+    (e) => {
+      if (!e.target.classList.contains("map-key")) return;
+      keyOpen = e.target.open;
+      try {
+        localStorage.setItem("acexr-leyenda", keyOpen ? "abierta" : "cerrada");
+      } catch {}
+    },
+    true,
+  );
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     if (!btn) {

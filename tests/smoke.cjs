@@ -103,7 +103,13 @@ async function navigation(page) {
   await page.fill('#find', name);
   await page.locator('.tile').filter({has: page.getByText(name, {exact: true})}).click();
   await page.click('[data-modal="map"]');
-  await page.locator('#modalcontent svg').waitFor();
+  await page.locator('#modalcontent .map-svg').waitFor();
+  const key = page.locator('.map-key'), tips = page.locator('.coach');
+  assert.ok(await key.locator('li').count() >= 3, 'La leyenda explica los símbolos del plano');
+  assert.equal(await tips.getAttribute('open'), null);
+  await tips.locator('summary').click();
+  assert.equal(await tips.locator('p').nth(1).textContent(), daily.stage_tips[name].plan);
+  await fit(page);
   assert.doesNotMatch(await page.innerHTML('#modalcontent'), /NaN|undefined/);
   await page.click('[data-modal="photo"]');
   await page.locator('.photo-full').evaluate(img => img.decode());

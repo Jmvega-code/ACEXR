@@ -19,6 +19,7 @@ DEF_RESULTS = os.path.join(DATA, "daily-results.jsonl")
 DEF_TYPES = os.path.join(DATA, "stage-types.json")
 DEF_METADATA = os.path.join(DATA, "stage-metadata.json")
 DEF_MAPS = os.path.join(DATA, "stage-maps.json")
+DEF_TIPS = os.path.join(DATA, "stage-tips.json")
 DEF_BASELINE = os.path.join(DATA, "history-baseline.json")
 DEF_OUT = os.path.join(DATA, "acexr_daily.json")
 DEF_LOCAL = os.path.join(DATA, "acexr_local.js")
@@ -359,14 +360,38 @@ def read_stage_maps(path):
     return out
 
 
+def read_stage_tips(path):
+    """stage-tips.json -> consejos por stage, solo con los campos que enseña la página."""
+    if not path or not os.path.exists(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        period = data["_meta"]["periodo"]
+        return {
+            name.strip(): {
+                "periodo": tip.get("periodo", period),
+                "datos": tip["datos"],
+                "plan": tip["plan"],
+                "tecnica": list(tip["tecnica"]),
+                "practica": tip["practica"],
+            }
+            for name, tip in data["stages"].items()
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        warn("stage-tips ilegible: %r" % e)
+        return {}
+
+
 def build(results_path=DEF_RESULTS, status_path=None, types_path=DEF_TYPES, weekly_dir=None,
           today=None, history_paths=None, images_path=None, metadata_path=None,
-          maps_path=None, baseline_path=None, max_bytes=0):
+          maps_path=None, baseline_path=None, max_bytes=0, tips_path=None):
     # Se mantienen los parámetros antiguos para llamadas existentes. No se leen.
     del status_path, weekly_dir, images_path
     types, types_loaded = read_types(types_path)
     metadata = read_stage_metadata(DEF_METADATA if metadata_path is None else metadata_path)
     maps = read_stage_maps(DEF_MAPS if maps_path is None else maps_path)
+    tips = read_stage_tips(DEF_TIPS if tips_path is None else tips_path)
     raw = read_jsonl(results_path)
     csv_rows = read_history_csv(history_paths or [])
     before, baseline = read_baseline(DEF_BASELINE if baseline_path is None else baseline_path)
@@ -509,6 +534,7 @@ def build(results_path=DEF_RESULTS, status_path=None, types_path=DEF_TYPES, week
         "photos": public_photos(metadata),
         "stages": stages,
         "stage_maps": used_maps,
+        "stage_tips": {s["challenge"]: tips[s["challenge"].strip()] for s in stages if s["challenge"].strip() in tips},
         "stage_types_loaded": types_loaded,
     }
     # Recorte opcional: solo hace falta para el slot de la Page (--max-bytes 55000).

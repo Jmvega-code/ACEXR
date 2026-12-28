@@ -2230,6 +2230,56 @@ summary {
 details p + p {
   margin-top: 10px;
 }
+.map-key ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+}
+.map-key li {
+  display: flex;
+  gap: 11px;
+  padding: 5px 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.map-key svg {
+  flex: none;
+}
+.map-key b {
+  color: var(--fg);
+  font-weight: 600;
+}
+.coach {
+  line-height: 1.5;
+  padding-bottom: 8px;
+}
+.coach summary {
+  color: var(--accent);
+}
+.coach h3 {
+  margin: 14px 0 3px;
+  color: var(--fg);
+  font: 600 15px var(--text);
+}
+.coach h3:first-of-type {
+  margin-top: 0;
+}
+.coach small {
+  margin-left: 4px;
+  color: var(--sub);
+  font: 500 12px var(--mono);
+}
+.coach p {
+  margin: 0;
+}
+.coach ul {
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.coach li + li {
+  margin-top: 6px;
+}
 @media (max-width: 555px) {
   .more-stats {
     gap: 6px 16px;

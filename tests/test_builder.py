@@ -1,6 +1,7 @@
 import datetime as dt
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -189,7 +190,7 @@ class BuilderTest(unittest.TestCase):
             self.assertEqual(local.read_text(encoding="utf-8"), 'window.ACEXR_LOCAL={"daily":' + text + '};\n')
             self.assertNotIn("privado", text)
             payload = json.loads(text)
-            self.assertEqual(set(payload), {"days", "photos", "stages", "stage_maps",
+            self.assertEqual(set(payload), {"days", "photos", "stages", "stage_maps", "stage_tips",
                                             "stage_types_loaded", "updated_at", "latest_date"})
             self.assertTrue(all(set(day) == {"date", "best"} for day in payload["days"]))
 
@@ -202,6 +203,20 @@ class BuilderTest(unittest.TestCase):
             self.assertTrue(Path(ROOT, "images", name).is_file(), name)
         self.assertEqual(B.public_photos({" Demo ": {"local_file": r"C:\files\img.JPG"}}),
                          {"Demo": "img.JPG"})
+
+    def test_consejos_completos_y_con_blancos_que_existen(self):
+        payload = build()
+        tips, maps = payload["stage_tips"], payload["stage_maps"]
+        self.assertTrue(set(maps) <= set(tips), "Falta el consejo de un stage con plano")
+        for name, tip in tips.items():
+            with self.subTest(stage=name):
+                self.assertEqual(set(tip), {"periodo", "datos", "plan", "tecnica", "practica"})
+                self.assertTrue(all(isinstance(tip[k], str) and tip[k].strip() for k in set(tip) - {"tecnica"}))
+                self.assertGreaterEqual(len(tip["tecnica"]), 2)
+                if name in maps:
+                    text = " ".join([tip["plan"], *tip["tecnica"], tip["practica"]])
+                    named = set(re.findall(r"\b(?:[TPSCDR]\d+|SP|PR|TS|PE|MV|PA)\b", text))
+                    self.assertLessEqual(named, {t["id"] for t in maps[name]["targets"]})
 
     def test_json_versionado_corresponde_a_las_fuentes(self):
         saved = json.loads(Path(data("acexr_daily.json")).read_text(encoding="utf-8"))

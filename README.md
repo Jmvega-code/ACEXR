@@ -115,6 +115,20 @@ Geometría cenital. Índice: `stages[<challenge>]`. `_meta.omitted` explica los 
 
 Coordenadas: yardas. `x_yd` lateral, positivo a la derecha del tirador. `y_yd` hacia los blancos.
 
+### `data/stage-tips.json`
+
+Consejos de instructor, uno por stage. Se enseñan en el desplegable «Cómo mejorar» de la ficha (Resultados y Plano). Índice: `stages[<challenge>]`.
+
+| Campo | Significado |
+|---|---|
+| `_meta.periodo` | Fechas de los intentos en que se basa `datos`. Un stage puede llevar el suyo en `periodo` |
+| `datos` | Lo que dicen los intentos: dónde se pierden puntos o tiempo |
+| `plan` | Orden de tiro recomendado |
+| `tecnica` | Lista de 2 a 4 consejos propios de ese stage |
+| `practica` | Un ejercicio con un objetivo medible |
+
+Un stage con plano necesita su consejo, y los blancos que cite (`T1`, `P2`…) tienen que existir en `stage-maps.json`: lo comprueban las pruebas. La leyenda «Cómo leer el plano» no se escribe a mano: sale de `shape`, `size_label`, `stop` y `no_shoot`.
+
 ### `data/acexr_daily.json`
 
 Payload derivado. No es fuente de verdad. Lo genera el builder y lo consume `app.js`.
@@ -133,6 +147,7 @@ Payload derivado. No es fuente de verdad. Lo genera el builder y lo consume `app
   "status_days": [],
   "stages": [ { "challenge": "", "type": "", "best_ace": 0, "median_ace_30d": 0, "best_ace_30d": 0, "last_ace": 0, "last_date": "", "days_played": 0, "days_played_30d": 0, "trend_30d": [] } ],
   "stage_maps": { "<challenge>": { } },
+  "stage_tips": { "<challenge>": { "periodo": "", "datos": "", "plan": "", "tecnica": [], "practica": "" } },
   "stage_types_loaded": true,
   "weekly": { "file": "", "week": "", "summary": "" }
 }

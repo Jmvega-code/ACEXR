@@ -19,7 +19,7 @@ class SiteTest(unittest.TestCase):
         self.data = {
             "updated_at": "2026-12-17T19:00:00-08:00", "latest_date": "2026-12-17",
             "days": [{"date": "2026-12-17", "best": [{"challenge": "Demo"}]}],
-            "stages": [], "stage_maps": {}, "stage_types_loaded": True,
+            "stages": [], "stage_maps": {}, "stage_tips": {}, "stage_types_loaded": True,
             "photos": {"Demo": "demo.JPG"},
         }
         self.assets = {

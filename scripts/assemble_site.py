@@ -9,7 +9,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 PAYLOAD = "data/acexr_daily.json"
 PUBLIC_KEYS = {
-    "updated_at", "latest_date", "days", "stages", "stage_maps", "stage_types_loaded", "photos",
+    "updated_at", "latest_date", "days", "stages", "stage_maps", "stage_tips", "stage_types_loaded", "photos",
 }
 EXCLUDED_KEYS = {
     "status", "status_days", "session", "rpe", "pain", "weekly", "sources", "source_url",
