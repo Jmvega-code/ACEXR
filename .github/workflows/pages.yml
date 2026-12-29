@@ -1,4 +1,4 @@
-name: Validar ACEXR y publicar en Pages
+name: Publicar la redirección a Arc
 
 on:
   pull_request:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Datos, sitio estático y navegador
+    name: Redirección
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -22,25 +22,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - name: Validar los datos y montar el sitio público
+      - name: Montar la redirección
         run: |
-          node --check app.js
-          python3 -m unittest discover -s tests -v
-          python3 scripts/assemble_site.py
-      - name: Probar el panel en Chromium
-        run: |
-          npm install --no-save --no-package-lock playwright@1.66.0
-          npx playwright install --with-deps chromium
-          node tests/smoke.cjs
+          grep -q 'url=/arc/' index.html
+          mkdir _site
+          cp -R index.html arc _site/
       - name: Subir únicamente el sitio validado
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
-          include-hidden-files: true # .nojekyll
 
   pages:
     name: Comprobar el origen de Pages
